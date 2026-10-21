@@ -1,0 +1,27 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          auto-activate-base: false
+      - name: Create environment from the explicit lock (linux-64)
+        run: |
+          conda create --name scfc --file locks/conda-linux-64.lock.txt --yes
+          conda activate scfc
+          pip install --no-deps -r locks/requirements-pip.txt
+          pip install --no-deps -e .
+      - name: Run tests
+        env:
+          OMP_NUM_THREADS: "1"
+          NUMBA_CACHE_DIR: /tmp/numba_cache
+        run: |
+          conda activate scfc
+          python -m pytest -q

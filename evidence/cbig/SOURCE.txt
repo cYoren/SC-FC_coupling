@@ -1,0 +1,1 @@
+Copied from github.com/ThomasYeoLab/CBIG master 634f676630929a71297852d01dd92a287103e861 (Schaefer2018_LocalGlobal/Parcellations).

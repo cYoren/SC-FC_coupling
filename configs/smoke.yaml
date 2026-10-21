@@ -1,0 +1,13 @@
+# Smoke run: harness check only (tiny replicate counts; results are NOT benchmark evidence).
+master_seed: 20261020
+reps: 3
+rep_block: 1
+workers: 11
+output_dir: smoke_out
+geometry: {source: npz, path: configs/schaefer200_geometry.npz}
+generators: [G1, G2]
+scenarios: [S2, S4, S9, S10, S11]
+inference:
+  edge_shuffle: {n_perm: 39}
+  rewire: {n_null: 39, n_bins: 32, attempts_per_edge: 100, weight_mode: length_rank}
+  spatial: {n_spin: 199, n_smash: 199, n_smash_grf: 49}

@@ -16,3 +16,8 @@ outputs/registration/
 # IDE
 .vscode/
 .idea/
+
+# real data never committed
+data/
+outputs/
+*.npz.tmp

@@ -1,0 +1,40 @@
+# scfc benchmark v1 — specification (DO NOT RUN before generators are calibrated on exploration subjects).
+# Parameters below marked CALIBRATE are placeholders until G1/G2 .calibrate() has been run on the exploration
+# split (MICA-MICs ~10 subjects incl. HC001/HC002; Domhof HCP exploration subset incl. sub000).
+master_seed: 20261020
+alpha: 0.05
+reps: 200                       # go/no-go §4.4: >= 200 replicates per cell
+rep_block: 10
+workers: 11
+output_dir: benchmark_v1_out
+geometry:
+  source: npz                   # switch to 'atlas' once scfc.atlas.get_atlas('schaefer200') (DATA track) lands
+  path: configs/schaefer200_geometry.npz   # volumetric centroids + fsaverage5 sphere; sa_axis = Yeo-7 PLACEHOLDER
+generators: [G1, G2]            # G3 is run on exploration data via the empirical-surrogate interface
+base_params:                    # CALIBRATE
+  G1: {interhemi_logit: -2.0, interhemi_input: 0.5}
+  G2: {interhemi_logit: -2.0, interhemi_input: 0.5}
+  G3: {n_bins: 32, stratify_hemi: true}
+g_levels: {weak: 0.25, moderate: 0.5, strong: 0.85}   # CALIBRATE to the empirically observed effect size
+scenarios: [S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11]
+estimators: [raw_pearson_nonzero, raw_spearman_nonzero, raw_pearson_all, partial_corr_distance, gsfc_spline,
+             gsfc_spline_log1p, dR2_insample, dR2_cv, vr_r2, vr_dR2_spline]
+global_estimators: [g_raw_pearson_nonzero, g_raw_spearman_nonzero, g_raw_pearson_all, g_partial_corr_distance,
+                    g_gsfc_spline, g_dR2_insample, g_dR2_cv, g_vr_r2, g_vr_dR2_spline]
+estimator_kwargs:
+  gsfc_spline: {df: 5}
+  gsfc_spline_log1p: {df: 5}
+inference:
+  parametric: true
+  edge_shuffle: {n_perm: 99}
+  rewire: {n_null: 99, n_bins: 32, attempts_per_edge: 100, weight_mode: length_rank, clip_range: true,
+           proposal: targeted, stratify_hemi: true}    # chosen by scripts/validate_rewiring.py (methods_layer_report §4)
+  spatial: {n_spin: 999, n_smash: 999, n_smash_grf: 199, spin_method: vasa, grf_ell: 30.0}
+inference_skip: {edge_shuffle: [], rewire: []}
+corruption: {fp_rate: 0.02, fp_lambda: 15.0, fn_max: 0.3, fn_power: 1.0, fc_fwhm_mm: 10.0}   # MICA-MICs FC is 10 mm smoothed
+certification:
+  lo: 0.025
+  hi: 0.075
+  z: 1.96
+  sa_margin: 0.10
+  map_metrics: [map_fwer_any, map_sa_reject_spin, map_sa_reject_smash]
