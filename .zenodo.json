@@ -1,0 +1,65 @@
+{
+  "upload_type": "software",
+  "title": "scfc: calibration of regional structure-function coupling estimators against spatial geometry",
+  "version": "1.0.0",
+  "creators": [
+    {
+      "name": "Marcelino, Gustavo Cesar Sola Barreto",
+      "affiliation": "Independent researcher, São Paulo, Brazil",
+      "orcid": "0009-0000-8283-1737"
+    }
+  ],
+  "description": "<p>Code accompanying the preprint <em>Calibrating regional structure-function coupling estimators against spatial geometry: a ground-truth benchmark and two-dataset test</em>.</p><p>scfc (i) generates synthetic SC/FC pairs on real Schaefer-200 parcel centroids in which one parameter sets the SC-to-FC dependence, and measures the type-I error, power and spurious map-level association of regional structure-function coupling estimators under parametric, permutation, rewiring and spatial nulls against a pre-specified certification rule; and (ii) provides a firewall-protected empirical pipeline (MICA-MICs primary, Domhof et al. HCP-derived EBRAINS release as replication) for a pre-registered, two-sided test of the association between the geometry-residualised group SFC map and the sensorimotor-association axis.</p><p>No subject data are included apart from small test fixtures under their original licences (MICA-MICs CC0; Domhof CC BY 4.0 plus the HCP WU-Minn Open Access Data Use Terms). Files in evidence/micapipe_v0.1.1 are GPL-3.0. Results are reported in the preprint. Analysis code was written with AI assistance under the author's direction and checked by the author.</p>",
+  "access_right": "open",
+  "license": "MIT",
+  "language": "eng",
+  "keywords": [
+    "structure-function coupling",
+    "connectome",
+    "spatial embedding",
+    "null models",
+    "spatial autocorrelation",
+    "calibration",
+    "sensorimotor-association axis",
+    "MICA-MICs",
+    "Human Connectome Project"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.17605/OSF.IO/J532R",
+      "relation": "references",
+      "resource_type": "dataset"
+    },
+    {
+      "identifier": "10.1038/s41597-022-01682-y",
+      "relation": "references",
+      "resource_type": "publication-article"
+    },
+    {
+      "identifier": "10.25493/NVS8-XS5",
+      "relation": "references",
+      "resource_type": "dataset"
+    },
+    {
+      "identifier": "10.25493/3PMM-FPW",
+      "relation": "references",
+      "resource_type": "dataset"
+    },
+    {
+      "identifier": "10.1016/j.neuron.2021.06.016",
+      "relation": "references",
+      "resource_type": "publication-article"
+    },
+    {
+      "identifier": "TODO_OSF_REGISTRATION_DOI (10.17605/OSF.IO/XXXXX)",
+      "relation": "isDocumentedBy",
+      "resource_type": "publication-other"
+    },
+    {
+      "identifier": "TODO_BIORXIV_DOI (10.1101/XXXX.XX.XX.XXXXXX)",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-preprint"
+    }
+  ],
+  "notes": "Repository: https://github.com/cYoren/SC-FC_coupling. Version 0.1.0 of this repository produced invalid results (SC and FC from different people) and is superseded."
+}

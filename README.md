@@ -1,224 +1,167 @@
-# SC-FC Coupling Atlas
+# scfc — calibrating regional structure–function coupling estimators against spatial geometry
 
-**Cross-parcellation structure-function coupling robustness analysis for the human brain.**
+[![tests](https://github.com/cYoren/SC-FC_coupling/actions/workflows/ci.yml/badge.svg)](https://github.com/cYoren/SC-FC_coupling/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+<!-- TODO: add the Zenodo DOI badge after the v1.0.0 release is archived:
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.TODO.svg)](https://doi.org/10.5281/zenodo.TODO) -->
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+`scfc` is the code for the preprint *Calibrating regional structure–function coupling estimators against
+spatial geometry: a ground-truth benchmark and two-dataset test* (Marcelino, 2026; TODO: bioRxiv DOI).
 
----
+Structural connectivity (SC) and functional connectivity (FC) both decline with the distance between brain
+regions. A per-region correlation between SC and FC profiles ("regional SFC") can therefore be large when FC
+does not depend on SC at all. This package does two things:
 
-## The Problem
+1. **Calibration benchmark (synthetic).** It generates SC/FC pairs on real Schaefer-200 parcel centroids in
+   which a single parameter `g` sets the SC→FC dependence (`g = 0`: none). It then measures the type-I error,
+   power and spurious map-level association with a sensorimotor–association (S-A) axis of regional SFC
+   estimators under parametric, permutation, rewiring and spatial nulls, and applies a certification rule
+   that was fixed before results were seen (`docs/decisions/`).
+2. **Empirical test (two datasets).** Using the estimator certified by the benchmark, it tests one
+   pre-specified, two-sided hypothesis: that the group regional-SFC map is associated with the S-A axis after
+   geometry residualisation. The test is run in MICA-MICs (primary) and in the Domhof et al. HCP-derived
+   EBRAINS release (replication). It is a conjunction of a spin test, BrainSMASH surrogates and an SC
+   weight-permutation negative control (`docs/analysis_plan_v1_DRAFT.md`).
 
-Every SC-FC coupling study picks **one** brain parcellation and reports results as if they are atlas-independent. They are not. The parcellation dependence of structure-function findings is a well-known methodological concern ([Zalesky et al., 2010](https://doi.org/10.1016/j.neuroimage.2009.12.036); [de Reus & van den Heuvel, 2013](https://doi.org/10.1016/j.neuroimage.2013.09.022)), yet **no dedicated tool** exists to systematically quantify this.
+## Status
 
-SC-FC Coupling Atlas fills that gap: it computes structure-function coupling across multiple parcellation schemes simultaneously, identifies which brain regions show **robust** vs. **atlas-dependent** coupling, and annotates the results by canonical brain networks.
+- **v1.0.0** accompanies the preprint. **Results are reported in the paper, not in this README.**
+- Scope of this release: estimators, nulls, simulators, benchmark harness, firewall-checked data loaders,
+  empirical pipeline, decision script, environment lock and tests.
+- Results produced by the pre-release v0.1 code are invalid and must not be cited (see [Legacy v0.1](#legacy-v01)).
 
-## What This Tool Does
+## Install
 
-1. **Structural Connectivity (SC)** -- registers MNI atlases to DWI space via FSL FLIRT, constructs connectomes from MRtrix3 tractograms with SIFT2 weighting
-2. **Functional Connectivity (FC)** -- extracts parcellated time series from resting-state fMRI using nilearn, computes correlation-based FC matrices
-3. **SC-FC Coupling Analysis** -- global edge-wise coupling (log-SC vs FC Pearson correlation) and regional per-node coupling, with permutation-based significance testing
-4. **Cross-Parcellation Robustness** -- runs the analysis across Schaefer 100/200/400 and AAL simultaneously, produces voxel-wise consistency and variability brain maps
-5. **Network Annotation** -- maps regional coupling to Yeo 7-network labels using official Schaefer LUTs
-6. **Publication-Ready Figures** -- SC/FC matrix heatmaps, edge scatter plots, axial brain maps, network bar plots, multi-panel summary dashboard
-
-## Example Results
-
-Results from a single-subject demonstration (OpenNeuro ds000114 DWI + ADHD200 resting-state fMRI):
-
-| Atlas | Global SC-FC r | p (perm) | SC Density | Valid Regions |
-|-------|---------------|----------|------------|---------------|
-| AAL (116 regions) | 0.412 | < 0.001 | 45.2% | 116/116 |
-| Schaefer-100 | 0.411 | < 0.001 | 49.2% | 100/100 |
-| Schaefer-200 | 0.416 | < 0.001 | 30.8% | 200/200 |
-| Schaefer-400 | 0.410 | < 0.001 | 16.5% | 400/400 |
-
-**Key finding:** Global SC-FC coupling is remarkably stable across parcellations (r ~ 0.41), but regional coupling varies by network -- Visual and Somatomotor networks show highest coupling, Default Mode Network shows lowest. This is consistent with the cortical hierarchy hypothesis (Margulies et al., 2016).
-
-## Quick Start
-
-### Installation
+Linux x86-64. The environment is pinned by an explicit conda lock plus a pip-only list.
 
 ```bash
 git clone https://github.com/cYoren/SC-FC_coupling.git
 cd SC-FC_coupling
-pip install -e .
+make env            # = conda create -n scfc --file locks/conda-linux-64.lock.txt
+                    #   + pip install --no-deps -r locks/requirements-pip.txt + pip install --no-deps -e .
+conda activate scfc
 ```
 
-### Running the Pipeline
+`locks/pip-freeze.txt` records the full environment the tests were run in. On other platforms,
+`pip install -e ".[test]"` resolves unpinned versions; this is not the tested configuration.
+
+## Quick start
 
 ```bash
-# Full pipeline
-python scripts/run_all.py
-
-# With options
-python scripts/run_all.py --atlases schaefer100 schaefer200 --n-perm 5000 --force
-
-# Use cached matrices, just redo analysis + plots
-python scripts/run_all.py --skip-sc --skip-fc
+make test               # full test suite (no network, no data needed)
+make benchmark-smoke    # harness check: 26 cells x 3 replicates of the synthetic benchmark (not evidence)
+make fetch-exploration ACCEPT_HCP_TERMS=yes   # 10 + 10 exploration subjects (see Data access)
+make sa-axis            # regenerate the S-A axis (see below)
+make exploration        # exploratory run on the exploration split; outputs are labelled EXPLORATORY
 ```
 
-### CLI Options
+Every target, its inputs, outputs and measured runtimes are listed in [docs/REPRODUCE.md](docs/REPRODUCE.md).
+`./reproduce.sh <target>` runs the same steps without `make`.
 
-| Flag | Description |
-|------|-------------|
-| `--atlases` | Atlas keys to analyze (default: `schaefer100 schaefer200 schaefer400 aal`) |
-| `--n-perm` | Number of permutations for significance testing (default: 1000) |
-| `--force` | Recompute even if cached results exist |
-| `--skip-sc` | Skip SC computation, use cached matrices |
-| `--skip-fc` | Skip FC computation, use cached matrices |
-| `--skip-plots` | Skip figure generation |
-| `-v` | Verbose logging |
+## Exploration / confirmatory firewall
 
-## Python API
+Subjects were split by a deterministic hash rule into an exploration set (10 per dataset) and a confirmatory
+set (40 MICA-MICs, 190 Domhof). The split manifest was written before any data were downloaded
+(`scfc/data/split_manifest.json`; rule text and hashes in `docs/DATA_PROVENANCE.md`).
 
-```python
-from scfc.structural import compute_all_sc
-from scfc.functional import compute_all_fc
-from scfc.robustness import analyze_robustness
+- Every loader and downloader in `scfc.io` calls `scfc.io.split.check_access` before any file or network
+  I/O. A confirmatory subject raises `FirewallError` unless the environment variable
+  `SCFC_CONFIRMATORY_UNLOCK` is set to the identifier of the frozen analysis plan.
+- `scripts/fetch_confirmatory.py` additionally refuses unless the frozen plan exists and is not marked DRAFT,
+  and the confirmatory config no longer carries the primary-estimator placeholder.
+- Every load and download appends a line with sha256 hashes to a provenance log (`SCFC_PROVENANCE_LOG`).
+- Do **not** set `SCFC_CONFIRMATORY_UNLOCK` for tests, the benchmark or exploration runs.
+- Firewall incident, disclosed: confirmatory Domhof subject 001 was found inside an exploration data
+  bundle. It was never loaded and was deleted unread. It remains confirmatory
+  (`docs/decisions/2026-10-21_firewall_incident_domhof001.md`).
 
-# Compute connectivity matrices across parcellations
-sc = compute_all_sc(["schaefer100", "schaefer200", "schaefer400"])
-fc = compute_all_fc(["schaefer100", "schaefer200", "schaefer400"])
+## Data access
 
-# Run cross-parcellation robustness analysis
-results = analyze_robustness(sc, fc, n_perm=1000)
+No subject data are distributed with this repository, except the small test fixtures listed below. Each user
+downloads the data from the original providers and accepts their terms.
 
-# Access results
-results.global_r_values           # {atlas_key: r}
-results.global_p_values           # {atlas_key: p}
-results.coupling_results          # {atlas_key: CouplingResult}
-results.network_coupling          # {atlas_key: {network: mean_r}}
-results.consistency_map           # 3D numpy array, voxel-wise mean coupling
-results.variability_map           # 3D numpy array, voxel-wise std coupling
-```
+| dataset | role | source | licence / terms |
+|---|---|---|---|
+| MICA-MICs (Royer et al. 2022), micapipe v0.1.1 derivatives, `micapipe_MICs_v1.1.zip` | primary | OSF project j532r, doi:[10.17605/OSF.IO/J532R](https://doi.org/10.17605/OSF.IO/J532R) | CC0 1.0 |
+| Domhof et al., *Parcellation-based structural and resting-state functional brain connectomes of a healthy cohort*, v1.1 | replication | EBRAINS, doi:[10.25493/NVS8-XS5](https://doi.org/10.25493/NVS8-XS5) (v1.2: doi:[10.25493/3PMM-FPW](https://doi.org/10.25493/3PMM-FPW)) | CC BY 4.0 **and** the HCP WU-Minn Open Access Data Use Terms |
 
-## Project Structure
+**HCP terms.** The Domhof release is derived from the Human Connectome Project. Every user must accept the
+[HCP WU-Minn Open Access Data Use Terms](https://www.humanconnectome.org/study/hcp-young-adult/document/wu-minn-hcp-consortium-open-access-data-use-terms)
+before downloading it. The downloader refuses to run unless this is asserted explicitly
+(`accept_hcp_terms=True` in Python, `--accept-hcp-terms` / `ACCEPT_HCP_TERMS=yes` on the command line). The
+assertion is written to the provenance log.
 
-```
-SC-FC_coupling/
-  scfc/
-    __init__.py
-    config.py          # Paths, atlas registry, configuration
-    structural.py      # SC: DWI registration + tck2connectome
-    functional.py      # FC: nilearn time-series + correlation
-    coupling.py        # SC-FC coupling: global, regional, permutation tests
-    robustness.py      # Cross-parcellation comparison + network annotation
-    viz.py             # Publication-ready matplotlib/nilearn figures
-    cli.py             # Command-line interface
-  scripts/
-    run_all.py         # Pipeline entry point
-  outputs/
-    matrices/          # SC and FC matrices (CSV)
-    figures/           # Generated plots (PNG, 300 dpi)
-    registration/      # Atlas warps and transform matrices
-```
+Downloads use HTTP range requests to extract single members of the release zips; the full archives are not
+downloaded. Layout, node order and verification checks are documented in `docs/README_data.md`; every
+external input with version and checksum is listed in [docs/DATA_PROVENANCE.md](docs/DATA_PROVENANCE.md).
 
-## Requirements
+## The S-A axis is regenerated, not redistributed
 
-### System Tools
+The S-A axis (Sydnor et al. 2021, doi:10.1016/j.neuron.2021.06.016) is read from the authors' repository
+`PennLINC/S-A_ArchetypalAxis` at commit `edaad95a9c2eb3b5c44567907b8d4343d357651d`. That repository declares no
+licence, so its values are not redistributed here. Regenerate them with
 
-- [FSL](https://fsl.fmrib.ox.ac.uk/fsl/) >= 6.0 (FLIRT for registration)
-- [MRtrix3](https://www.mrtrix.org/) >= 3.0 (tck2connectome for tractography-based connectomes)
-
-### Python >= 3.10
-
-```
-nibabel >= 5.0
-nilearn >= 0.10
-numpy >= 1.24
-scipy >= 1.10
-pandas >= 2.0
-matplotlib >= 3.7
-seaborn >= 0.12
-scikit-learn >= 1.3
-```
-
-Install all dependencies:
 ```bash
-pip install -e .
+make sa-axis    # scripts/fetch_sa_axis.py -> data/derived/schaefer200_sa_axis.csv -> configs/schaefer200_sa_axis.csv
 ```
 
-## Data Requirements
+The script checks the source file's sha256 (`571fefda…`), maps the 17-network parcels to the canonical
+7-network order and writes the table. The target then checks the output against the sha256 recorded in the
+configs (`2dcccc4d…`).
 
-The tool is designed to work with standard neuroimaging data:
+## Repository layout
 
-- **Tractogram:** MRtrix3 `.tck` file with optional SIFT2 weights (`.txt`)
-- **Resting-state fMRI:** Preprocessed, in MNI space (`.nii.gz`)
-- **Brain atlases:** Parcellation volumes in MNI 2mm space (`.nii.gz`)
-- **Atlas LUTs** (optional): Schaefer freeview LUT files for network labeling
+| path | content |
+|---|---|
+| `scfc/` | package: `estimators`, `nulls`, `simulate`, `benchmark`, `empirical`, `geometry`, `atlas`, `io/` (loaders, firewall), `provenance` |
+| `scfc/data/` | node tables, 17→7 mapping, MICA layout tables, split manifest (all sha256-checked on load) |
+| `configs/` | benchmark, smoke, exploration and confirmatory configs; Schaefer-200 geometry |
+| `scripts/` | empirical pipeline, QC, sensitivity, decision rule, data fetchers; `scripts/figures/` |
+| `docs/` | analysis plan, decisions, data/methods reports, provenance, reproduction guide |
+| `evidence/` | upstream files that document node order (micapipe v0.1.1, CBIG LUTs, Domhof processing notes) |
+| `tests/` | unit and known-answer tests; small real-data fixtures (see Licence) |
+| `locks/` | conda explicit lock, pip-only requirements, full pip freeze |
+| `legacy/` | v0.1 modules, kept for the record and not imported |
 
-All paths are configured in `scfc/config.py` -- edit this file to point to your data.
+## Legacy v0.1
 
-## Adding New Atlases
-
-```python
-# In scfc/config.py, add to the ATLASES dict:
-ATLASES["my_atlas"] = AtlasDef(
-    name="My Custom Atlas",
-    path=ATLAS_DIR / "my_atlas" / "my_atlas_MNI152_2mm.nii.gz",
-    n_parcels=200,
-    description="Custom 200-region parcellation",
-)
-ACTIVE_ATLASES.append("my_atlas")
-```
-
-## Contributing
-
-Contributions are welcome. Some directions for extension:
-
-- Additional parcellations (Glasser HCP 360, Brodmann, DKT, custom atlases)
-- Group-level FC averaging across multiple subjects
-- Integration with [neuromaps](https://github.com/netneurolab/neuromaps) for spatial transcriptomics annotation
-- Alternative SC-FC coupling models (communicability, diffusion, neural mass)
-- Support for HCP-style `.dscalar.nii` surface data
-- BIDS-app packaging
-
-Please open an issue or pull request.
+Version 0.1.0 (commit `6482d64`) shipped a cross-parcellation demo whose numbers were **invalid**: its SC came
+from one set of people (OpenNeuro ds000114 DWI) and its FC from different people (ADHD-200 resting-state fMRI),
+so no coupling between a person's structure and function was ever measured. In addition, its FC edge-shuffle
+null cannot reject a geometry-only system. A geometry-only negative control reproduced a v0.1-like headline
+correlation with SC and FC generated independently from distance alone. The v0.1 modules are kept in `legacy/`
+for transparency; none of their outputs should be used.
 
 ## Citation
 
-If you use this tool in your research, please cite:
+Cite the preprint and this software. Metadata are in [CITATION.cff](CITATION.cff) (GitHub's "Cite this
+repository" button) and `.zenodo.json`.
 
-```
-SC-FC Coupling Atlas: Cross-parcellation structure-function coupling robustness analysis.
-https://github.com/cYoren/SC-FC_coupling
-```
+> Marcelino, G. C. S. B. (2026). *scfc: calibration of regional structure–function coupling estimators against
+> spatial geometry* (v1.0.0) [Software]. Zenodo. TODO: software DOI
 
-## References
+Please also cite the datasets (Royer et al. 2022; Domhof et al. 2021 and the EBRAINS release), the S-A axis
+(Sydnor et al. 2021), the Schaefer atlas (Schaefer et al. 2018), micapipe (Cruces et al. 2022) and BrainSMASH
+(Burt et al. 2020). HCP data: see the acknowledgement wording required by the HCP terms.
 
-- Schaefer, A. et al. (2018). Local-global parcellation of the human cerebral cortex. *Cerebral Cortex*, 28(9), 3095-3114.
-- Yeo, B.T.T. et al. (2011). The organization of the human cerebral cortex estimated by intrinsic functional connectivity. *J Neurophysiol*, 106(3), 1125-1165.
-- Zalesky, A. et al. (2010). Whole-brain anatomical networks: Does the choice of nodes matter? *NeuroImage*, 50(3), 970-983.
-- de Reus, M.A. & van den Heuvel, M.P. (2013). The parcellation-based connectome: Limitations and extensions. *NeuroImage*, 80, 397-404.
-- Margulies, D.S. et al. (2016). Situating the default-mode network along a principal gradient of macroscale cortical organization. *PNAS*, 113(44), 12574-12579.
+## Licence
 
-## Credits
+Code: MIT (see [LICENSE](LICENSE)). Files that are not the author's work keep their own licences:
 
-Developed by [cYoren](https://github.com/cYoren).
+- `evidence/micapipe_v0.1.1/`: copied from micapipe v0.1.1, GPL-3.0 (redistributed unmodified as evidence of node order).
+- `evidence/cbig/`, Schaefer-derived tables in `scfc/data/` and `configs/`: derived from CBIG (MIT).
+- `tests/fixtures/mica/`: one MICA-MICs subject (HC001, Schaefer-100), CC0.
+- `tests/fixtures/domhof/`: one Domhof subject (000, Schaefer-100), CC BY 4.0 + HCP Open Access Data Use Terms.
+- `evidence/domhof_s200_*`: processing notes from the Domhof release, CC BY 4.0.
 
-Built with: [nilearn](https://nilearn.github.io/), [nibabel](https://nipy.org/nibabel/), [MRtrix3](https://www.mrtrix.org/), [FSL](https://fsl.fmrib.ox.ac.uk/fsl/), [matplotlib](https://matplotlib.org/), [seaborn](https://seaborn.pydata.org/).
+## Use of AI assistance
 
-## License
+Analysis code, literature retrieval and drafting were assisted by an AI research assistant under the author's
+direction. All analyses, references and text were checked by the author, who takes full responsibility for the
+content.
 
-MIT License
+## Contact
 
-Copyright (c) 2026 cYoren
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Gustavo Cesar Sola Barreto Marcelino, independent researcher, São Paulo, Brazil.
+ORCID [0009-0000-8283-1737](https://orcid.org/0009-0000-8283-1737) · gustavo.marcelino@proton.me.
+Issues: <https://github.com/cYoren/SC-FC_coupling/issues>.

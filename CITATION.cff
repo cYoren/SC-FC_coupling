@@ -1,0 +1,88 @@
+# Fill the fields marked TODO when the DOIs exist (see release_checklist.md). Validate with: cffconvert --validate
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below and cite the accompanying preprint (preferred-citation)."
+type: software
+title: "scfc: calibration of regional structure-function coupling estimators against spatial geometry"
+abstract: >-
+  Calibration of regional structure-function coupling (SFC) estimators against spatial geometry: a synthetic
+  ground-truth benchmark in which SC and FC share a realistic spatial embedding but FC need not depend on SC,
+  and a firewall-protected empirical pipeline that tests whether the group regional-SFC map is associated with
+  the sensorimotor-association axis after geometry residualisation (MICA-MICs, with replication in an
+  HCP-derived EBRAINS release).
+version: "1.0.0"
+date-released: "2026-10-21"          # TODO: set to the day the v1.0.0 GitHub release is published
+license: MIT
+repository-code: "https://github.com/cYoren/SC-FC_coupling"
+# doi: "10.5281/zenodo.TODO"         # TODO: Zenodo concept DOI (all versions) after the first archive
+authors:
+  - given-names: "Gustavo Cesar Sola Barreto"   # TODO: confirm the given/family split
+    family-names: "Marcelino"
+    email: "gustavo.marcelino@proton.me"
+    affiliation: "Independent researcher, São Paulo, Brazil"
+    orcid: "https://orcid.org/0009-0000-8283-1737"
+keywords:
+  - structure-function coupling
+  - connectome
+  - spatial embedding
+  - null models
+  - spatial autocorrelation
+  - calibration
+  - sensorimotor-association axis
+references:
+  - type: data
+    title: "MICA-MICs: a dataset for Microstructure-Informed Connectomics"
+    doi: "10.17605/OSF.IO/J532R"
+    authors:
+      - family-names: "Royer"
+        given-names: "Jessica"
+      - name: "et al."
+  - type: article
+    title: "An Open MRI Dataset For Multiscale Neuroscience"
+    doi: "10.1038/s41597-022-01682-y"
+    journal: "Scientific Data"
+    year: 2022
+    authors:
+      - family-names: "Royer"
+        given-names: "Jessica"
+      - name: "et al."
+  - type: data
+    title: "Parcellation-based structural and resting-state functional brain connectomes of a healthy cohort (v1.1)"
+    doi: "10.25493/NVS8-XS5"
+    authors:
+      - family-names: "Domhof"
+        given-names: "Justin W. M."
+      - family-names: "Jung"
+        given-names: "Kyesam"
+      - family-names: "Eickhoff"
+        given-names: "Simon B."
+      - family-names: "Popovych"
+        given-names: "Oleksandr V."
+  - type: article
+    title: "Neurodevelopment of the association cortices: Patterns, mechanisms, and implications for psychopathology"
+    doi: "10.1016/j.neuron.2021.06.016"
+    journal: "Neuron"
+    year: 2021
+    authors:
+      - family-names: "Sydnor"
+        given-names: "Valerie J."
+      - name: "et al."
+  - type: article
+    title: "Generative modeling of brain maps with spatial autocorrelation"
+    doi: "10.1016/j.neuroimage.2020.117038"
+    journal: "NeuroImage"
+    year: 2020
+    authors:
+      - family-names: "Burt"
+        given-names: "Joshua B."
+      - name: "et al."
+preferred-citation:
+  type: article
+  status: preprint
+  title: "Calibrating regional structure-function coupling estimators against spatial geometry: a ground-truth benchmark and two-dataset test"
+  authors:
+    - given-names: "Gustavo Cesar Sola Barreto"
+      family-names: "Marcelino"
+      orcid: "https://orcid.org/0009-0000-8283-1737"
+  year: 2026
+  journal: "bioRxiv"
+  # doi: "10.1101/TODO"              # TODO: bioRxiv DOI once the preprint is posted
