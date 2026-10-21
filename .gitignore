@@ -17,7 +17,9 @@ outputs/registration/
 .vscode/
 .idea/
 
-# real data never committed
-data/
+# real data never committed (anchored: scfc/data/ is package data and IS tracked)
+/data/
+# S-A axis values: source repository has no licence; regenerate with `make sa-axis`
+configs/schaefer200_sa_axis.csv
 outputs/
 *.npz.tmp

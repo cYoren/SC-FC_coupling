@@ -1,0 +1,17 @@
+{
+ "mica_schaefer100_layout.csv": {
+  "sha256": "2b758b9ab437eab93dad07a6d23f273703b819ada76cdae931aa5bc7c1ca2f30",
+  "micapipe_commit": "d7727023e20bd8221c211d90b4b5f6ce49fbf7b9",
+  "order_preserving": true
+ },
+ "mica_schaefer200_layout.csv": {
+  "sha256": "2a74b11597b5ae53e79c4fd8d378c6c858427e38877d1ee7fb422ba5a2ef6044",
+  "micapipe_commit": "d7727023e20bd8221c211d90b4b5f6ce49fbf7b9",
+  "order_preserving": true
+ },
+ "mica_schaefer400_layout.csv": {
+  "sha256": "88477bf2cc2e523a363d779706f3bfadacae72e942a50e8db6dc45a13824c84c",
+  "micapipe_commit": "d7727023e20bd8221c211d90b4b5f6ce49fbf7b9",
+  "order_preserving": true
+ }
+}
