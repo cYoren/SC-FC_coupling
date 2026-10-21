@@ -1,0 +1,52 @@
+# EXPLORATORY run of the empirical SFC pipeline on the exploration split only (10 MICA-MICs + 10 Domhof).
+# Results from this config are pipeline checks, not findings.  Never set SCFC_CONFIRMATORY_UNLOCK for this run.
+label: EXPLORATORY
+atlas: schaefer200
+centroids: mni_2mm                      # scfc.atlas volumetric centroids (group-level approximation for both datasets)
+datasets:
+  mica-mics:      {subjects: exploration, root: data/mica-mics}
+  domhof-ebrains: {subjects: exploration, root: data/domhof-ebrains, fc_run: concatenated}
+estimators: [raw_pearson_nonzero, raw_spearman_nonzero, partial_corr_distance, gsfc_spline, vr_r2, vr_dR2_spline]
+estimator_kwargs:
+  gsfc_spline: {df: 5, zero: mask}
+  vr_dR2_spline: {df: 5}
+primary_estimator: gsfc_spline          # exploration only; the confirmatory template leaves this as a placeholder
+alpha: 0.05
+group:
+  fdr_alpha: 0.05
+  n_boot: 2000                          # subject bootstrap of rho(group map, S-A)
+  transform:                            # group averaging scale; correlation-type maps are Fisher-z averaged
+    raw_pearson_nonzero: fisher
+    raw_spearman_nonzero: fisher
+    partial_corr_distance: fisher
+    gsfc_spline: fisher
+    vr_r2: none                         # adjusted R^2 (not a correlation): arithmetic mean
+    vr_dR2_spline: none                 # difference in adjusted R^2: arithmetic mean
+sa_axis:
+  path: configs/schaefer200_sa_axis.csv # Sydnor 2021 S-A axis, canonical Schaefer-200 order (scripts/fetch_sa_axis.py)
+  sha256: 2dcccc4db9bc03048984518838fda09e5b47723158422b14f57e32a2efbb0ff4
+  column: sa_axis_value
+spatial_nulls:
+  n_spin: 10000
+  spin_methods: [vasa, hungarian]
+  sphere: configs/schaefer200_geometry.npz   # fsaverage5 sphere parcel centroids
+  n_smash: 10000                        # BrainSMASH on whole-brain Euclidean D (both hemispheres jointly)
+  cache: exploration_results/spatial_null_surrogates.npz
+heldout_dr2:
+  df: 5
+  interactions: [full, intercept]       # [1, ns(D), h, h*ns(D)] and [1, ns(D), h]
+  center: [none, subject]               # 'subject': z(FC) and log SC demeaned within subject (see scfc.empirical)
+  in_negative_control: true
+negative_control:
+  K: 200                                # reps of the whole group pipeline per null and dataset (exploration)
+  subject_perm_p: true                  # per-subject per-node p from the weightperm null (P = K)
+  nulls:
+    weightperm:          {n_bins: 32, stratify_hemi: true}
+    weightperm_strength: {n_bins: 32, stratify_hemi: true, anneal_iter_per_edge: 50}
+    rewire_binary:       {n_bins: 32, stratify_hemi: true, attempts_per_edge: 100, proposal: targeted, weight_mode: length_rank}
+    mismatch:            {}
+seeds:
+  master: 20261021
+workers: 3
+cap_workers_at_3: true
+output_dir: exploration_results
