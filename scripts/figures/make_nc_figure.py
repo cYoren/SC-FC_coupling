@@ -65,8 +65,13 @@ def main(out="figures/negative_control_rho.png"):
                      transform=ax2.transAxes, ha="left", va="center", fontsize=6)
     _pl(axs[0, 0], "a")
     _pl(axs[0, 1], "b")
-    fig.text(0.01, -0.01, "EXPLORATORY: n = 10 subjects per dataset, K = 200 reps per null; real FC paired with null SC; "
-                          "binary rewiring moved < 6% of edges (near-degenerate at this density).", fontsize=6,
+    dg = pd.read_csv("exploration_results/null_sc_diagnostics.csv")
+    mv = dg[dg.null == "rewire_binary"].groupby("dataset").frac_binary_moved.agg(["mean", "max"])
+    K = int(s["K"].iloc[0])
+    fig.text(0.01, -0.045, f"EXPLORATORY: n = 10 subjects per dataset, K = {K} reps per null; real FC paired with null SC;\n"
+                          f"binary rewiring moved {100 * mv.loc['mica-mics', 'mean']:.1f}% (MICA) and "
+                          f"{100 * mv.loc['domhof-ebrains', 'mean']:.1f}% (Domhof) of edges on average "
+                          f"(max {100 * mv['max'].max():.1f}%), i.e. near-degenerate at this density.", fontsize=6,
              color="0.35")
     fig.tight_layout()
     fig.savefig(out, dpi=300, bbox_inches="tight")

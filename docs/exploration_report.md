@@ -310,7 +310,7 @@ Full CSV: `negative_control_summary.csv`. Per-rep rows: `exploration_results/neg
 | Domhof | mismatch | vr_r2 | -0.617 | 0.010 | 1.000 | 1.000 | 1.000 | 0.000 | 1.000 | 194.340 | -0.605 | 0.229 |
 | Domhof | mismatch | vr_dR2_spline | 0.482 | 0.029 | 1.000 | 1.000 | 1.000 | 0.000 | 1.000 | 135.370 | 0.492 | 0.736 |
 
-![Negative control]({{artifact:16880ce0-1c3a-4ce5-845c-b187710b4011}})
+![Negative control]({{artifact:d8cbacea-f806-4165-9456-24e38154fce6}})
 
 *(a) ρ(group map, S-A) across K = 200 reps per null (violins) against the observed ρ (black bar). (b) Map-level
 rejection rates; the grey band is 0.025–0.075.*
