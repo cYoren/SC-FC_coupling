@@ -1,0 +1,34 @@
+% params_TEMPLATE.tex — copy to params.tex and fill at plan freeze / after benchmark v1.
+% Values here are decisions or fixed settings, not results. main.tex errors if params.tex exists and a key is missing.
+\paramsfiletrue
+\setparam{version-date}{TODO e.g. v1, 2026-11-xx}
+\setparam{plan-freeze-utc}{TODO YYYY-MM-DDThh:mm:ssZ}
+\setparam{plan-sha256}{\texttt{TODO}}
+\setparam{plan-commit}{\texttt{TODO}}
+\setparam{code-commit}{\texttt{TODO}}
+\setparam{config-sha256}{\texttt{TODO}}
+\setparam{release-version}{TODO}
+% ---- primary estimator (from the Amendment-1 certification table and the selection rule)
+\setparam{primary-estimator}{TODO e.g. gSFC (\texttt{gsfc\_spline}, df = 5, zeros masked)}
+\setparam{primary-estimator-inference}{TODO e.g. parametric}
+% ---- benchmark v1 settings actually run (config_resolved.json of the benchmark track)
+\setparam{bench-reps}{TODO e.g. 200}
+\setparam{bench-P-edge}{TODO e.g. 99}
+\setparam{bench-P-rewire}{TODO e.g. 99}
+\setparam{bench-nspin}{TODO e.g. 999}
+\setparam{bench-nsmash}{TODO e.g. 999}
+\setparam{bench-g-weak}{TODO}
+\setparam{bench-g-moderate}{TODO}
+\setparam{bench-g-strong}{TODO}
+\setparam{bench-G1-calibration}{TODO (MICA-like / HCP-like parameter values)}
+\setparam{bench-G2-calibration}{TODO}
+\setparam{bench-calibration-table}{TODO (Supplementary table of calibrated parameters and calibration targets)}
+% ---- benchmark disclosure (max-T correction; from the benchmark track's decision log)
+\setparam{maxT-fix-description}{TODO what was wrong and what was changed}
+\setparam{maxT-fix-commit}{\texttt{TODO}}
+\setparam{maxT-fix-affected-outputs}{TODO which outputs were regenerated; whether any result had been seen before the fix}
+% ---- figure captions supplied with benchmark-track figures
+\setparam{f1-synthetic-reps}{TODO}
+\setparam{f1-synthetic-cells}{TODO e.g. S2-G1 and S2-G2 (MICA-like calibration)}
+\setparam{f2-caption-details}{TODO}
+\setparam{f4-caption-details}{TODO}

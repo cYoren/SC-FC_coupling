@@ -1,0 +1,21 @@
+{
+ "label": "EXPLORATORY",
+ "primary": "gsfc_spline",
+ "results": "<workspace>/work/explore_results",
+ "surrogate_p_check_maxdiff": 5.551115123125783e-17,
+ "synthetic_g0": "../smoke_bench/synthetic_g0_maps_UNCALIBRATED.npz",
+ "outputs": {
+  "F1": [
+   "<repo>/manuscript/figures_exploratory/EXPLORATORY_F1_geometry_and_coupling.pdf",
+   "<repo>/manuscript/figures_exploratory/EXPLORATORY_F1_geometry_and_coupling.png"
+  ],
+  "F3": [
+   "<repo>/manuscript/figures_exploratory/EXPLORATORY_F3_what_survives.pdf",
+   "<repo>/manuscript/figures_exploratory/EXPLORATORY_F3_what_survives.png"
+  ],
+  "F5": [
+   "<repo>/manuscript/figures_exploratory/EXPLORATORY_F5_negative_control.pdf",
+   "<repo>/manuscript/figures_exploratory/EXPLORATORY_F5_negative_control.png"
+  ]
+ }
+}
