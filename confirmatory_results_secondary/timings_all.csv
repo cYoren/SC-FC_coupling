@@ -1,0 +1,16 @@
+step,seconds,regenerated,n_spin,n_smash,n,per_subject,n_boot,per_rep_worker_seconds,K,n_subjects,n_tasks
+setup,0.016176939010620117,,,,,,,,,,
+spatial_nulls,0.553269624710083,False,10000.0,10000.0,,,,,,,
+load_mica-mics,0.9376130104064941,,,,40.0,,,,,,
+subject_maps_mica-mics,3.1154837608337402,,,,40.0,0.07788701057434082,,,,,
+group_mica-mics,22.5486843585968,,,,,,10000.0,,,,
+heldout_dr2_mica-mics,0.4730377197265625,,,,,,,,,,
+load_domhof-ebrains,4.399378776550293,,,,190.0,,,,,,
+subject_maps_domhof-ebrains,14.070419788360596,,,,190.0,0.0740548146398444,,,,,
+group_domhof-ebrains,25.963361024856567,,,,,,10000.0,,,,
+heldout_dr2_domhof-ebrains,2.7021524906158447,,,,,,,,,,
+nc_weightperm_strength_mica-mics,1451.416931629181,,,,,,,7.257084658145905,200.0,40.0,
+nc_weightperm_strength_domhof-ebrains,6398.802019834518,,,,,,,31.99401009917259,200.0,190.0,
+nc_mismatch_mica-mics,730.7503445148468,,,,,,,3.653751722574234,200.0,40.0,
+nc_mismatch_domhof-ebrains,3476.129161119461,,,,,,,17.380645805597304,200.0,190.0,
+negative_control_wall,2024.5330827236176,,,,,,,,200.0,,800.0

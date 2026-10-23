@@ -69,6 +69,11 @@ def fmt(value, kind):
             return f"{v:.3g}" if v < 0.995 else f"{v:.3f}"
         m, e = f"{v:.2e}".split("e")
         return f"\\ensuremath{{{m}\\times10^{{{int(e)}}}}}"
+    if kind == "prel":                             # p with its relation sign; exact binomial tails can underflow to 0
+        v = float(value)
+        if not math.isfinite(v):
+            raise MissingKey("non-finite p")
+        return "\\ensuremath{<10^{-300}}" if v < 1e-300 else "\\ensuremath{=}\\," + fmt(v, "p")
     if kind == "sci":
         m, e = f"{float(value):.2e}".split("e")
         return f"\\ensuremath{{{m}\\times10^{{{int(e)}}}}}"
@@ -132,10 +137,10 @@ def build_spec(g_levels=None):
             ("conjunction_met", "met", "all three conjunction tests p < 0.05"),
             ("raw_rho_SA", "f3", "raw regional SFC (raw_pearson_nonzero) rho with the S-A axis"),
             ("h2_raw_reject_rate", "f3", "H2: BrainSMASH rejection rate of the raw estimator under the weight null"),
-            ("h2_p_raw_gt_band", "p", "H2: exact one-sided binomial p, raw rate > 0.075"),
-            ("h2_p_raw_holm", "p", "H2: Holm-adjusted p (family {H2, H3} within dataset)"),
+            ("h2_p_raw_gt_band", "prel", "H2: exact one-sided binomial p, raw rate > 0.075"),
+            ("h2_p_raw_holm", "prel", "H2: Holm-adjusted p (family {H2, H3} within dataset)"),
             ("h2_primary_reject_rate", "f3", "H2: BrainSMASH rejection rate of the primary estimator under the weight null"),
-            ("h2_p_primary_gt_band", "p", "H2: exact one-sided binomial p, primary rate > 0.075"),
+            ("h2_p_primary_gt_band", "prel", "H2: exact one-sided binomial p, primary rate > 0.075"),
             ("h2_supported", "supported", "H2 decision"),
             ("h3_obs_dr2", "f4", "H3: mean held-out-subject Delta R^2 (subject-centred, full interaction)"),
             ("h3_null_q95", "f4", "H3: 95th percentile of the weight-null Delta R^2 distribution"),
@@ -311,7 +316,8 @@ class Sources:
 
     def path(self, fname):
         where = {"qc_exclusion.csv": "qc", "qc_metrics.csv": "qc", "summary.csv": "bench", "certification.csv": "bench",
-                 "certification_amended.csv": "bench", "secondary:negative_control_reps.csv": "secondary"}.get(fname, "results")
+                 "certification_amended.csv": "bench", "secondary:negative_control_reps.csv": "secondary",
+                 "secondary:null_sc_diagnostics.csv": "secondary"}.get(fname, "results")
         if fname.startswith("secondary:"):
             fname = fname.split(":", 1)[1]
         d = self.dirs[where]
@@ -399,8 +405,9 @@ def compute(key: Key, S: Sources, primary: str, cfg: dict):
                 raise MissingKey("observed rho missing in group_sa.csv")
             return equal_tail_p(r.rho, float(o.rho.iloc[0]))
     if f == "null_sc_diagnostics.csv":
-        d = S.df(f)
         ds, null, q = parts[1], *parts[2:4]
+        # D2/D3 nulls (K = 200) come from the secondary run, like negative_control_reps.csv above
+        d = S.df("secondary:null_sc_diagnostics.csv" if null in ("weightperm_strength", "mismatch") else f)
         r = d[(d.dataset == ds) & (d.null == null)]
         if len(r) == 0:
             raise MissingKey(f"null_sc_diagnostics.csv: no rows for {ds}/{null}")

@@ -23,3 +23,11 @@ outputs/registration/
 configs/schaefer200_sa_axis.csv
 outputs/
 *.npz.tmp
+
+# confirmatory outputs: per-subject and large regenerable files are not redistributed (regenerate with ./reproduce.sh confirmatory)
+confirmatory_results*/subject_maps.csv
+confirmatory_results*/subject_weightperm_p.csv
+confirmatory_results*/null_sc_diagnostics.csv
+confirmatory_results*/real_maps.npz
+confirmatory_results*/spatial_null_surrogates.npz
+scfc_provenance.jsonl

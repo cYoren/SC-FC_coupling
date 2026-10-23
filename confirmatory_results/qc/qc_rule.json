@@ -1,0 +1,20 @@
+{
+ "version": "qc-rule-v1 (2026-10-21, written before group SFC results of the exploration run)",
+ "scope": "data quality only; thresholds fixed in advance; computed within dataset on the subjects analysed",
+ "exclude_if": [
+  "R1 integrity: the loader raises, or SC/FC non-finite, or matrix size mismatch",
+  "R2 MICA FC-timeseries consistency: max|FC - corrcoef(timeseries)| > 1e-4 (file inconsistency)",
+  "R3 degenerate FC: any cortical parcel with zero time-series variance (MICA) or an all-zero FC row",
+  "R4 DWI motion (MICA, eddy restricted movement RMS relative to previous volume): mean > 1.0 mm",
+  "R5 DWI outliers (MICA, eddy outlier map): fraction of outlier slices > 0.10",
+  "R6 short acquisition: T < 0.8 x the dataset's modal T (MICA)"
+ ],
+ "flag_for_sensitivity_only": [
+  "F1 SC density robust z < -3.5 (median/1.4826*MAD within dataset)",
+  "F2 total SC strength (log10 sum) robust z < -3.5",
+  "F3 Domhof between-day FC similarity (r(REST1, REST2), mean of LR and RL) robust z < -3.5",
+  "F4 MICA DWI mean relative motion robust z > 3.5"
+ ],
+ "sensitivity": "primary analysis keeps flagged subjects; a sensitivity analysis drops them; both reported",
+ "not_available": "fMRI motion (framewise displacement, DVARS) is not in either release (MICA-MICs derivatives zip and Domhof EBRAINS v1.1 ship no fMRI confounds) -> no fMRI-motion criterion"
+}

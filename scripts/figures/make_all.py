@@ -16,7 +16,7 @@ Colour scales: one symmetric diverging scale, centred at 0, shared by raw SFC an
 from __future__ import annotations
 
 import argparse
-import json
+import json, os
 import shutil
 import sys
 from pathlib import Path
@@ -44,13 +44,19 @@ def est_label(e):
 
 # ============================================================================ inputs
 class Inputs:
-    def __init__(self, results, qc=None, regen=False, smash_chunks=None):
+    def __init__(self, results, qc=None, regen=False, smash_chunks=None, results_secondary=None):
         self.d = Path(results)
         self.qc = Path(qc) if qc else self.d
         self.dec = pd.read_csv(self.d / "decision.csv")
         self.gsa = pd.read_csv(self.d / "group_sa.csv")
         self.nodes = pd.read_csv(self.d / "group_nodes.csv")
         self.nc = pd.read_csv(self.d / "negative_control_reps.csv")
+        if results_secondary:   # D2/D3 nulls (strength-preserving weight permutation, mismatch) from the K=200 run
+            nc2 = pd.read_csv(Path(results_secondary) / "negative_control_reps.csv")
+            dup = set(nc2.null) & set(self.nc.null)
+            if dup:
+                raise SystemExit(f"null(s) {dup} present in both results directories")
+            self.nc = pd.concat([self.nc, nc2], ignore_index=True)
         labels = set(self.dec.label) | set(self.gsa.label) | set(self.nodes.label) | set(self.nc.label)
         if len(labels) != 1:
             raise SystemExit(f"mixed labels {labels}")
@@ -340,7 +346,7 @@ def make_f5(I: Inputs, out_dir):
     ax.set_xticklabels([f"{'MICA' if d == DS[0] else 'HCP'}\n{est_label(e)}" for d, e in combos])
     ax.set_ylabel("ρ(group map, S-A axis)")
     ax.set_title("SC of another subject\n(mismatched pairing)")
-    ax.text(0.98, 0.03, "black bar: matched SC", transform=ax.transAxes, ha="right", fontsize=style.SIZES[2])
+    ax.text(0.02, 0.97, "black bar: matched SC", transform=ax.transAxes, ha="left", va="top", fontsize=style.SIZES[2])
     style.panel_letter(ax, "c", dx=-0.25)
     return style.save(fig, out_dir, "F5_negative_control", I.label)
 
@@ -369,11 +375,12 @@ def main(argv=None):
     ap.add_argument("--f2", default=None, help="benchmark-track F2 (pdf/png stem)")
     ap.add_argument("--f4", default=None, help="benchmark-track F4 (pdf/png stem)")
     ap.add_argument("--only", default="F1,F3,F5")
+    ap.add_argument("--results-secondary", default=None, help="results dir of the secondary run (F5 panels b, c)")
     ap.add_argument("--regenerate-surrogates", action="store_true")
     a = ap.parse_args(argv)
     sys.path.insert(0, str(REPO))
     style.apply_style()
-    I = Inputs(a.results, a.qc, a.regenerate_surrogates)
+    I = Inputs(a.results, a.qc, a.regenerate_surrogates, results_secondary=a.results_secondary)
     out_dir = style.out_dir_for(I.label, a.manuscript)
     surf = Surf()
     made = {}
@@ -389,7 +396,7 @@ def main(argv=None):
         made["F2"] = copy_external(a.f2, bench_dir, "F2_estimator_calibration")
     if a.f4:
         made["F4"] = copy_external(a.f4, bench_dir, "F4_bias_mechanics")
-    manifest = dict(label=I.label, primary=I.primary, results=str(Path(a.results).resolve()),
+    manifest = dict(label=I.label, primary=I.primary, results=os.path.relpath(Path(a.results).resolve(), REPO), results_secondary=a.results_secondary,
                     surrogate_p_check_maxdiff=I.surrogate_check, synthetic_g0=a.synthetic_g0, outputs=made)
     (out_dir / f"{'EXPLORATORY_' if I.label == 'EXPLORATORY' else ''}figure_manifest.json").write_text(
         json.dumps(manifest, indent=1))

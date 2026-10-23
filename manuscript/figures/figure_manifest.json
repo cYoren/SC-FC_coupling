@@ -1,0 +1,22 @@
+{
+ "label": "CONFIRMATORY",
+ "primary": "gsfc_spline",
+ "results": "confirmatory_results",
+ "results_secondary": "confirmatory_results_secondary",
+ "surrogate_p_check_maxdiff": 2.7755575615628914e-17,
+ "synthetic_g0": "results/synthetic_g0/synthetic_g0_maps_mica.npz",
+ "outputs": {
+  "F1": [
+   "manuscript/figures/F1_geometry_and_coupling.pdf",
+   "manuscript/figures/F1_geometry_and_coupling.png"
+  ],
+  "F3": [
+   "manuscript/figures/F3_what_survives.pdf",
+   "manuscript/figures/F3_what_survives.png"
+  ],
+  "F5": [
+   "manuscript/figures/F5_negative_control.pdf",
+   "manuscript/figures/F5_negative_control.png"
+  ]
+ }
+}

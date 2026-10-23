@@ -212,7 +212,9 @@ def deviations(manuscript):
         txt = ("\\begin{tabular}{@{}l@{}}\\toprule\n"
                "No deviation from the frozen plan has been recorded (deviations.csv is empty).\\\\\n\\bottomrule\n\\end{tabular}\n")
     else:
-        txt = booktabs(d, "p{0.6cm}p{1.6cm}p{3.2cm}p{3.2cm}p{3.2cm}p{2cm}", 0)
+        d = d.rename(columns={"id": "ID", "plan_section": "Plan section", "planned": "Planned", "actual": "Actual",
+                              "reason": "Reason", "impact": "Impact"})
+        txt = booktabs(d, "".join(r">{\raggedright\arraybackslash}p{%s}" % w for w in ("0.9cm", "1.6cm", "3.0cm", "3.6cm", "3.0cm", "3.0cm")), 0)
     return write(txt, Path(manuscript) / "tables" / "deviations.tex", "AUTHOR-MAINTAINED")
 
 
