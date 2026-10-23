@@ -12,6 +12,9 @@ cd "$(dirname "$0")"
 ENV_NAME="${ENV_NAME:-scfc}"
 PY="${PYTHON:-python}"
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"
+# OpenBLAS ignores OMP_NUM_THREADS in the locked env (8 threads per worker observed); with 6 process workers this
+# oversubscribed 12 cores ~4x and slowed the confirmatory negative control ~10x. Pin every pool to 1 thread.
+export OPENBLAS_NUM_THREADS="${OPENBLAS_NUM_THREADS:-1}" MKL_NUM_THREADS="${MKL_NUM_THREADS:-1}" NUMBA_NUM_THREADS="${NUMBA_NUM_THREADS:-1}"
 export NUMBA_CACHE_DIR="${NUMBA_CACHE_DIR:-/tmp/numba_cache}"
 EXPL_CFG=configs/empirical_exploration.yaml
 CONF_CFG=configs/empirical_confirmatory.yaml
