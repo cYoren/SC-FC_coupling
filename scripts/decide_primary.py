@@ -54,12 +54,17 @@ def decide(res_dir, primary, raw="raw_pearson_nonzero", alpha=0.05, band_hi=0.07
                         h2_primary_reject_rate=k_pri / max(n_pri, 1), h2_p_primary_gt_band=p_h2_pri,
                         h2_supported=bool(adj[0] < alpha and p_h2_pri >= alpha),
                         h3_obs_dr2=float(obs_dr2), h3_null_q95=float(np.quantile(null_dr2, 0.95)), h3_p=p_h3, h3_p_holm=adj[1],
-                        h3_supported=bool(adj[1] < alpha)))
+                        h3_supported=bool(adj[1] < alpha),
+                        # plan v1 (frozen) names: C1 = raw-estimator miscalibration, C2 = SC beyond geometry; D1 = gSFC conjunction (descriptive)
+                        C1_supported=bool(adj[0] < alpha), C2_supported=bool(adj[1] < alpha),
+                        D1_conjunction_met=conj, D1_estimator_certified=False))
     df = pd.DataFrame(out)
     if {"mica-mics", "domhof-ebrains"} <= set(df.dataset):
         m = df.set_index("dataset")
         rep = bool(m.loc["domhof-ebrains", "conjunction_met"] and np.sign(m.loc["domhof-ebrains", "rho_SA"]) == np.sign(m.loc["mica-mics", "rho_SA"]))
-        df["replication_success"] = rep
+        df["replication_success"] = rep   # legacy (former gradient rule); D1 is descriptive under plan v1
+        df["C1_replicated"] = bool(m.loc["domhof-ebrains", "C1_supported"])
+        df["C2_replicated"] = bool(m.loc["domhof-ebrains", "C2_supported"])
     return df
 
 if __name__ == "__main__":
