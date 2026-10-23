@@ -54,7 +54,7 @@
   \else
     \par\smallskip\noindent\fcolorbox{gray}{gray!6}{\parbox{0.96\linewidth}{\footnotesize\textsf{\textbf{IF #1 = #2:}} #3}}\par\smallskip
   \fi}
-\newcommand{\OSFDOI}{\textcolor{violet}{\textbf{[OSF DOI of the frozen analysis plan — to be deposited by the author]}}}
+\newcommand{\OSFDOI}{\href{https://doi.org/10.17605/OSF.IO/A5XJC}{doi:10.17605/OSF.IO/A5XJC}}
 \newcommand{\CODEDOI}{\textcolor{violet}{\textbf{[Zenodo DOI of the tagged code release]}}}
 \newcommand{\TODO}[1]{\textcolor{orange}{\textbf{[AUTHOR NOTE: #1]}}}
 \newcommand{\FIGPH}[1]{\fbox{\parbox[c][3.2cm][c]{0.9\linewidth}{\centering\small Figure placeholder: #1\\(rendered by scripts/figures/make\_all.py from confirmatory outputs)}}}
@@ -285,7 +285,7 @@ The following restates plan \S0.
 \end{enumerate}
 
 \subsection{Frozen analysis plan and computation}\label{sec:plan}
-The plan file has SHA-256 \BENCH{plan:sha256} and is deposited at \OSFDOI. Confirmatory loaders refuse access unless \code{SCFC_CONFIRMATORY_UNLOCK} is set to the OSF registration identifier or, if none exists, to the plan's hash. Code: \code{scfc} commit \PARAM{code-commit}; environment pinned by the explicit conda lock \code{locks/conda-linux-64.lock.txt}; configurations \code{configs/empirical_confirmatory.yaml} (weight permutation, $K=1{,}000$; SHA-256 \BENCH{plan:configsha}\ldots) and \code{configs/empirical_confirmatory_secondary.yaml} (strength-preserving weight permutation and mismatch, $K=200$; \BENCH{plan:configsecsha}\ldots); master seed 20261021; at most 6 workers. Confirmatory outputs are turned into decisions by \code{scripts/decide_primary.py} and into the numbers of this manuscript by \code{scripts/figures/fill_results.py} (key map in \code{manuscript/results_keys.csv}). Every benchmark number is computed from the benchmark output files by \code{scripts/figures/benchmark_macros.py}.
+The plan file has SHA-256 \BENCH{plan:sha256} and is deposited, with both confirmatory configurations, as a public OSF registration (\href{https://osf.io/a5xjc/}{osf.io/a5xjc}; \OSFDOI), registered 2026-10-23 17:38:06 UTC. Confirmatory loaders refuse access unless \code{SCFC_CONFIRMATORY_UNLOCK} is set; it was set to the registration identifier \code{osf.io/a5xjc}. According to the download provenance log, the first confirmatory file was requested at 2026-10-23 17:49:13 UTC, 11 minutes after registration; no confirmatory subject had been accessed before then (the one firewall incident, a Domhof confirmatory subject found inside an exploration archive and deleted unread, is disclosed in Table~\ref{tab:s-history}). Code: \code{scfc} commit \PARAM{code-commit}; environment pinned by the explicit conda lock \code{locks/conda-linux-64.lock.txt}; configurations \code{configs/empirical_confirmatory.yaml} (weight permutation, $K=1{,}000$; SHA-256 \BENCH{plan:configsha}\ldots) and \code{configs/empirical_confirmatory_secondary.yaml} (strength-preserving weight permutation and mismatch, $K=200$; \BENCH{plan:configsecsha}\ldots); master seed 20261021; at most 6 workers. Confirmatory outputs are turned into decisions by \code{scripts/decide_primary.py} and into the numbers of this manuscript by \code{scripts/figures/fill_results.py} (key map in \code{manuscript/results_keys.csv}). Every benchmark number is computed from the benchmark output files by \code{scripts/figures/benchmark_macros.py}.
 
 \begin{table}[ht]
 \centering\small
