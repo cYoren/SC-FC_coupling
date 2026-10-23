@@ -49,4 +49,6 @@ seeds:
   master: 20261021
 workers: 10
 cap_workers_at_3: false
+qc_exclusion: confirmatory_results/qc/qc_exclusion.csv   # produced by scripts/qc_empirical.py on the confirmatory subjects BEFORE this run
+qc_drop_flagged: false                                 # true only for the pre-specified sensitivity analysis
 output_dir: confirmatory_results

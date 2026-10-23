@@ -86,6 +86,32 @@ def resolve_subjects(dataset, spec):
     raise ValueError(f"subjects spec {spec!r}")
 
 
+def apply_qc(cfg, subjects):
+    """Apply qc-rule-v1 exclusions (plan §2). CONFIRMATORY runs require cfg['qc_exclusion'] covering every subject.
+    cfg['qc_drop_flagged'] (sensitivity only) additionally drops subjects with any sensitivity flag."""
+    import pandas as pd
+    path = cfg.get("qc_exclusion")
+    if not path:
+        if cfg["label"] == "CONFIRMATORY":
+            raise ValueError("CONFIRMATORY run requires qc_exclusion (output of scripts/qc_empirical.py)")
+        return subjects, {}
+    q = pd.read_csv(path, dtype={"subject": str})
+    if cfg["label"] == "CONFIRMATORY" and set(q.label) != {"CONFIRMATORY"}:
+        raise ValueError("qc_exclusion file was not produced by a CONFIRMATORY QC run")
+    kept, dropped = {}, {}
+    for ds, subs in subjects.items():
+        qd = q[q.dataset == ds].set_index("subject")
+        missing = [s for s in subs if s not in qd.index]
+        if missing:
+            raise ValueError(f"qc_exclusion lacks {len(missing)} {ds} subjects, e.g. {missing[:3]}")
+        drop = set(qd.index[qd.exclude.astype(bool)])
+        if cfg.get("qc_drop_flagged", False):
+            drop |= set(qd.index[qd.sensitivity_flags.fillna("").astype(str).str.len() > 0])
+        kept[ds] = [s for s in subs if s not in drop]
+        dropped[ds] = sorted(drop & set(subs))
+    return kept, dropped
+
+
 def seed_for(master, *parts):
     return np.random.default_rng([int(master)] + [zlib.crc32(str(p).encode()) for p in parts])
 
@@ -303,6 +329,8 @@ def main(argv=None):
     a, D, hp = geometry(cfg)
     sa = load_sa_axis(cfg, a.labels)
     subjects = {ds: resolve_subjects(ds, d["subjects"]) for ds, d in cfg["datasets"].items()}
+    subjects, qc_dropped = apply_qc(cfg, subjects)
+    print(f"[{label}] QC exclusions: {qc_dropped}", flush=True)
     fns = estimator_fns(cfg)
     est = list(fns)
     tick("setup", t0)
@@ -313,7 +341,7 @@ def main(argv=None):
     tick("spatial_nulls", t0, **{k: v for k, v in sinfo.items() if k != "cache"},
          n_spin=int(cfg["spatial_nulls"]["n_spin"]), n_smash=int(cfg["spatial_nulls"]["n_smash"]))
 
-    manifest = dict(label=label, config=cfg, config_path=str(args.config), git_commit=git_commit(Path(__file__).parents[1]),
+    manifest = dict(label=label, qc_dropped=qc_dropped, config=cfg, config_path=str(args.config), git_commit=git_commit(Path(__file__).parents[1]),
                     started=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), subjects=subjects,
                     spatial_nulls=sinfo, workers=workers, K_override=args.K)
     real_maps = {}
