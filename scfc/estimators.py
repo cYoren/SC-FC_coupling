@@ -53,6 +53,7 @@ import hashlib
 from dataclasses import dataclass, field
 from typing import Callable
 
+import numba
 import numpy as np
 from scipy import stats
 from scipy.sparse import csr_matrix
@@ -224,7 +225,29 @@ def spline_residualise(y, d, hp=None, df=5, interaction="full", knots=None, min_
 
 
 # ============================================================================ graph features (VR model)
-def path_length(sc, transform="inverse", disconnected="2max"):
+@numba.njit(cache=True)
+def _floyd_warshall(L):
+    N = L.shape[0]
+    S = L.copy()
+    for i in range(N):
+        S[i, i] = 0.0
+    for k in range(N):
+        Sk = S[k].copy()
+        for i in range(N):
+            sik = S[i, k]
+            if sik == np.inf:
+                continue
+            for j in range(N):
+                v = sik + Sk[j]
+                if v < S[i, j]:
+                    S[i, j] = v
+    return S
+
+
+PATH_METHOD = "fw"                    # 'fw' (numba Floyd–Warshall) | 'D' (scipy Dijkstra, v0.2)
+
+
+def path_length(sc, transform="inverse", disconnected="2max", method=None):
     """Weighted shortest-path length.
 
     Weight -> length transform, after normalising by the maximum weight (w' = w / max w):
@@ -232,6 +255,7 @@ def path_length(sc, transform="inverse", disconnected="2max"):
       'neglog'  : l = -log(w' / (1 + 1e-9))   (strictly positive; additive in log-weight)
     Disconnected pairs ('2max'): set to 2 × the largest finite path length (pilot convention); 'inf' keeps inf.
     """
+    method = PATH_METHOD if method is None else method
     sc = np.asarray(sc, float)
     pos = sc > 0
     Wn = np.where(pos, sc / sc.max(), 0.0)
@@ -243,8 +267,11 @@ def path_length(sc, transform="inverse", disconnected="2max"):
         raise ValueError(transform)
     # explicit sparse structure: scipy's dense input treats near-zero lengths (e.g. the strongest edge under
     # 'neglog', ~1e-9) as missing edges
-    ii, jj = np.nonzero(pos)
-    S = shortest_path(csr_matrix((Lm[ii, jj], (ii, jj)), shape=Lm.shape), method="D", directed=False)
+    if method == "fw":                  # v1 speed path: numba Floyd–Warshall on the explicit edge set (same
+        S = _floyd_warshall(np.where(pos, Lm, np.inf))   # shortest paths; summation order may differ ~1e-15)
+    else:
+        ii, jj = np.nonzero(pos)
+        S = shortest_path(csr_matrix((Lm[ii, jj], (ii, jj)), shape=Lm.shape), method="D", directed=False)
     fin = np.isfinite(S)
     if disconnected == "2max" and not fin.all():
         S[~fin] = 2.0 * S[fin].max()

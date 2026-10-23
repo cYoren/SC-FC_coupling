@@ -1,0 +1,146 @@
+{
+ "tiers": [
+  {
+   "name": "mica_B",
+   "config": "configs/v1/mica_B.json",
+   "cells": [
+    "S6_G1_dens0.75_g0.00",
+    "S6_G1_dens0.90_g0.00",
+    "S6_G1_dens0.95_g0.00",
+    "S6_G2_dens0.75_g0.00",
+    "S6_G2_dens0.90_g0.00",
+    "S6_G2_dens0.95_g0.00",
+    "S1_G1_geometry_only",
+    "S2_G1_g0.00",
+    "S3_G1_topology_only_g0.00",
+    "S5_G1_deg0.5_g0.00",
+    "S5_G1_deg1.0_g0.00",
+    "S5_G1_deg1.5_g0.00",
+    "S6_G1_dens0.05_g0.00",
+    "S6_G1_dens0.10_g0.00",
+    "S6_G1_dens0.25_g0.00",
+    "S6_G1_dens0.35_g0.00",
+    "S6_G1_dens0.50_g0.00",
+    "S7_G1_N100_g0.00",
+    "S9_G1_grf_targets_g0.00",
+    "S10_G1_hubs_sa_g0.00",
+    "S10_G1_hubs_spatial_g0.00",
+    "S11_G1_corrupt_g0.00",
+    "S1_G2_geometry_only",
+    "S2_G2_g0.00",
+    "S3_G2_topology_only_g0.00",
+    "S5_G2_deg0.5_g0.00",
+    "S5_G2_deg1.0_g0.00",
+    "S5_G2_deg1.5_g0.00",
+    "S6_G2_dens0.05_g0.00",
+    "S6_G2_dens0.10_g0.00",
+    "S6_G2_dens0.25_g0.00",
+    "S6_G2_dens0.35_g0.00",
+    "S6_G2_dens0.50_g0.00",
+    "S7_G2_N100_g0.00",
+    "S9_G2_grf_targets_g0.00",
+    "S10_G2_hubs_sa_g0.00",
+    "S10_G2_hubs_spatial_g0.00",
+    "S11_G2_corrupt_g0.00",
+    "S8_G1_mismatch",
+    "S8_G1_mismatch_sharedhubs",
+    "S8_G2_mismatch",
+    "S8_G2_mismatch_sharedhubs",
+    "S7_G1_N400_g0.00",
+    "S7_G2_N400_g0.00"
+   ],
+   "priority": 0
+  },
+  {
+   "name": "mica_V",
+   "config": "configs/v1/mica_V.json",
+   "cells": [
+    "S1_G1_geometry_only",
+    "S2_G1_g0.00",
+    "S1_G2_geometry_only",
+    "S2_G2_g0.00"
+   ],
+   "priority": 1
+  },
+  {
+   "name": "mica_VP",
+   "config": "configs/v1/mica_VP.json",
+   "cells": [
+    "S4_G1_g0.50",
+    "S4_G2_g0.50"
+   ],
+   "priority": 2
+  },
+  {
+   "name": "domhof_B",
+   "config": "configs/v1/domhof_B.json",
+   "cells": [
+    "S6_G1_dens0.75_g0.00",
+    "S6_G1_dens0.90_g0.00",
+    "S6_G1_dens0.95_g0.00",
+    "S6_G2_dens0.75_g0.00",
+    "S6_G2_dens0.90_g0.00",
+    "S6_G2_dens0.95_g0.00",
+    "S1_G1_geometry_only",
+    "S2_G1_g0.00",
+    "S3_G1_topology_only_g0.00",
+    "S5_G1_deg0.5_g0.00",
+    "S5_G1_deg1.0_g0.00",
+    "S5_G1_deg1.5_g0.00",
+    "S6_G1_dens0.05_g0.00",
+    "S6_G1_dens0.10_g0.00",
+    "S6_G1_dens0.25_g0.00",
+    "S6_G1_dens0.35_g0.00",
+    "S6_G1_dens0.50_g0.00",
+    "S7_G1_N100_g0.00",
+    "S9_G1_grf_targets_g0.00",
+    "S10_G1_hubs_sa_g0.00",
+    "S10_G1_hubs_spatial_g0.00",
+    "S11_G1_corrupt_g0.00",
+    "S1_G2_geometry_only",
+    "S2_G2_g0.00",
+    "S3_G2_topology_only_g0.00",
+    "S5_G2_deg0.5_g0.00",
+    "S5_G2_deg1.0_g0.00",
+    "S5_G2_deg1.5_g0.00",
+    "S6_G2_dens0.05_g0.00",
+    "S6_G2_dens0.10_g0.00",
+    "S6_G2_dens0.25_g0.00",
+    "S6_G2_dens0.35_g0.00",
+    "S6_G2_dens0.50_g0.00",
+    "S7_G2_N100_g0.00",
+    "S9_G2_grf_targets_g0.00",
+    "S10_G2_hubs_sa_g0.00",
+    "S10_G2_hubs_spatial_g0.00",
+    "S11_G2_corrupt_g0.00",
+    "S8_G1_mismatch",
+    "S8_G1_mismatch_sharedhubs",
+    "S8_G2_mismatch",
+    "S8_G2_mismatch_sharedhubs",
+    "S7_G1_N400_g0.00",
+    "S7_G2_N400_g0.00"
+   ],
+   "priority": 0
+  },
+  {
+   "name": "domhof_V",
+   "config": "configs/v1/domhof_V.json",
+   "cells": [
+    "S1_G1_geometry_only",
+    "S2_G1_g0.00",
+    "S1_G2_geometry_only",
+    "S2_G2_g0.00"
+   ],
+   "priority": 1
+  },
+  {
+   "name": "domhof_VP",
+   "config": "configs/v1/domhof_VP.json",
+   "cells": [
+    "S4_G1_g0.50",
+    "S4_G2_g0.50"
+   ],
+   "priority": 2
+  }
+ ]
+}

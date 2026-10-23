@@ -38,3 +38,16 @@ certification:
   z: 1.96
   sa_margin: 0.10
   map_metrics: [map_fwer_any, map_sa_reject_spin, map_sa_reject_smash]
+# ---- v1 run additions (2026-10-21) ----
+# Calibrated runs use the resolved JSON configs in configs/v1/{mica,domhof}_{A,V,B,VP,C}.json (geometry source 'real',
+# calibrated base_params, wperm/wperm_str nulls, tiered inference_skip).  See v1 report for the tier design.
+s6_densities: [0.05, 0.10, 0.25, 0.35, 0.50, 0.75, 0.90, 0.95]   # Amendment 1 grid + original 0.35 (reported only)
+certification_amended:          # Amendment 1 (2026-10-21T09:53:33Z), implemented in benchmark.certify_amended
+  lo: 0.025
+  hi: 0.075
+  alpha_family: 0.05            # Bonferroni across null cells for the per-cell binomial test of H0: rate <= 0.075
+  liberal_bound: 0.075
+  rho_max: 0.05
+  s6_grid: [0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95]
+  map_fwer_metric: map_fwer_any
+  sa_labels: [spin, smash]

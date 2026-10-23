@@ -191,6 +191,19 @@ class G1Params:
     static_amp: float = 0.8
     static_lam: float = 40.0
     static_noise: float = 0.15
+    # --- v1 calibration extensions (defaults reproduce v0.2 behaviour exactly) ---
+    fc_kernel: str = "gauss"          # 'gauss' (v0.2) | 'exp_floor': (1-α-f)I + α exp(-D/σ_k)∘H + f·11ᵀ
+    k_floor: float = 0.0              # constant (global) input correlation f for 'exp_floor'
+    net_gamma: float = 0.0            # weight of an SC-independent bilateral 'network' input component (0 = off)
+    net_k: int = 10                   # number of smooth loading fields of that component
+    net_ell: float = 40.0             # length scale (mm) of the loading fields (mirrored |x| coordinates)
+    w_model: str = "edr"              # 'edr' (v0.2) | 'empirical': log w = f(D,h) + s_i + s_j + σ_w·q(u)
+    w_knots_d: tuple = ()             # piecewise-linear mean log-weight curve f(D): knots (mm)
+    w_knots_intra: tuple = ()         # f at the knots, within-hemisphere pairs
+    w_knots_inter: tuple = ()         # f at the knots, between-hemisphere pairs
+    w_resid_q: tuple = ()             # standardised residual quantile function at equally spaced probabilities
+    sigma_str: float = 0.0            # SD of node weight fitness s_i (spatial pattern follows `hubs`)
+    w_str_norm: float = 0.0           # κ: w_ij <- w_ij (s_i s_j)^-κ after drawing (homogenises strength; 0 = off)
 
 
 def _hub_field(geom, p, rng):
@@ -220,6 +233,69 @@ def _edr_select(D, hp, density, lam, logtheta, interhemi_logit, gumbel, distance
     return iu, sel
 
 
+# ============================================================================ v1 calibration extensions
+def _hub_pattern(geom, p, rng, logtheta=None):
+    """Unit-scale node pattern for weight fitness: logtheta/σ_deg when hubs exist, otherwise a fresh draw
+    from the same `hubs` mechanism (iid / spatial GRF / S-A aligned)."""
+    if logtheta is not None and p.sigma_deg > 0:
+        return np.asarray(logtheta) / p.sigma_deg
+    return _hub_field(geom, replace(p, sigma_deg=1.0), rng)
+
+
+def _empirical_logw(geom, p, rng, ii, jj, pattern):
+    """log w = f(D, h) + σ_str (z_i + z_j) + σ_w q(u); f piecewise linear (constant beyond the end knots)."""
+    d = geom.D[ii, jj]
+    h = geom.hemi_pair[ii, jj]
+    kd = np.asarray(p.w_knots_d, float)
+    mu = np.where(h == 1, np.interp(d, kd, np.asarray(p.w_knots_inter, float)),
+                  np.interp(d, kd, np.asarray(p.w_knots_intra, float)))
+    if not getattr(p, "distance_rule", True):    # G1 S3 'topology only': no distance dependence of weights
+        mu = np.zeros_like(d)
+    q = np.asarray(p.w_resid_q, float)
+    e = np.interp(rng.random(d.size), np.linspace(0, 1, q.size), q)
+    return mu + p.sigma_str * (pattern[ii] + pattern[jj]) + p.sigma_w * e
+
+
+def _strength_normalise(sc, kappa):
+    if kappa <= 0:
+        return sc
+    s = sc.sum(1)
+    s = np.where(s > 0, s, 1.0)
+    return sc * (np.outer(s, s) ** (-kappa))
+
+
+def mirrored_distance(geom):
+    """Distances between (|x|, y, z) coordinates: homotopic parcels are close (bilateral loading fields)."""
+    c = np.asarray(geom.centroids, float).copy()
+    c[:, 0] = np.abs(c[:, 0])
+    return cdist(c, c)
+
+
+def network_component(geom, rng, k=10, ell=40.0):
+    """SC-independent structured input correlation C = corr(Z Zᵀ), Z = k smooth bilateral random fields."""
+    key = (geom.name, geom.n, float(ell))
+    if key not in _NET_CACHE:
+        K = np.exp(-mirrored_distance(geom) ** 2 / (2 * ell ** 2))
+        ev, V = np.linalg.eigh(K)
+        _NET_CACHE[key] = V * np.sqrt(np.clip(ev, 0, None))
+    L = _NET_CACHE[key]
+    Z = L @ rng.standard_normal((geom.n, int(k)))
+    return cov2corr(Z @ Z.T + 1e-6 * np.eye(geom.n))
+
+
+_NET_CACHE: dict = {}
+
+
+def fc_input_cov(geom, p, rng):
+    """Input correlation of the FC forward models: kernel (gauss | exp_floor) mixed with the optional
+    SC-independent network component (drawn from ``rng`` only when net_gamma > 0)."""
+    Q = input_covariance(geom, p.alpha, p.sigma_k, p.interhemi_input, getattr(p, "fc_kernel", "gauss"),
+                         getattr(p, "k_floor", 0.0))
+    if getattr(p, "net_gamma", 0.0) > 0:
+        Q = (1 - p.net_gamma) * Q + p.net_gamma * network_component(geom, rng, p.net_k, p.net_ell)
+    return Q
+
+
 def g1_sc(geom, p: G1Params, rng, logtheta=None):
     """EDR SC with exact density (Gumbel top-M). Returns (sc, logtheta)."""
     N = geom.n
@@ -228,20 +304,33 @@ def g1_sc(geom, p: G1Params, rng, logtheta=None):
     m = N * (N - 1) // 2
     iu, sel = _edr_select(geom.D, geom.hemi_pair, p.density, p.lam, logtheta, p.interhemi_logit,
                           rng.gumbel(size=m), p.distance_rule)
-    w = np.exp(p.sigma_w * rng.standard_normal(sel.size))
-    if p.distance_rule:
-        w = w * np.exp(-geom.D[iu][sel] / p.lam_w)
+    if p.w_model == "empirical":
+        pat = _hub_pattern(geom, p, rng, logtheta) if p.sigma_str > 0 else np.zeros(N)
+        w = np.exp(_empirical_logw(geom, p, rng, iu[0][sel], iu[1][sel], pat))
+    else:
+        w = np.exp(p.sigma_w * rng.standard_normal(sel.size))
+        if p.distance_rule:
+            w = w * np.exp(-geom.D[iu][sel] / p.lam_w)
     sc = np.zeros((N, N))
     sc[iu[0][sel], iu[1][sel]] = w
-    return sc + sc.T, logtheta
+    sc = sc + sc.T
+    if p.w_model == "empirical":
+        sc = _strength_normalise(sc, p.w_str_norm)
+    return sc, logtheta
 
 
-def input_covariance(geom, alpha, sigma_k, interhemi_input=1.0):
+def input_covariance(geom, alpha, sigma_k, interhemi_input=1.0, kernel="gauss", floor=0.0):
     """Σ_geo = (1-α) I + α exp(-D²/2σ²) ∘ H, H = 1 within / c between hemispheres (PSD by the Schur product
     theorem for 0 <= c <= 1); diagonal 1."""
     if not 0 <= interhemi_input <= 1:
         raise ValueError("interhemi_input must be in [0, 1]")
     H = np.where(geom.hemi_pair == 1, interhemi_input, 1.0)
+    if kernel == "exp_floor":            # exponential (Laplace) kernel is PD in R^3; the constant is PSD
+        if alpha < 0 or floor < 0 or alpha + floor > 1:
+            raise ValueError("need alpha, floor >= 0 and alpha + floor <= 1")
+        return (1 - alpha - floor) * np.eye(geom.n) + alpha * np.exp(-geom.D / sigma_k) * H + floor
+    if kernel != "gauss":
+        raise ValueError(kernel)
     return (1 - alpha) * np.eye(geom.n) + alpha * np.exp(-geom.D ** 2 / (2 * sigma_k ** 2)) * H
 
 
@@ -265,7 +354,7 @@ def g1_fc_ou(sc, geom, p: G1Params, rng, g):
     G = _as_g(g, N)
     W = _spectral_normalise(sc)
     A = (-np.eye(N) + G[:, None] * W) / p.tau
-    Q = input_covariance(geom, p.alpha, p.sigma_k, p.interhemi_input) / p.tau
+    Q = fc_input_cov(geom, p, rng) / p.tau
     C = sla.solve_continuous_lyapunov(A, -Q)
     C = (C + C.T) / 2
     Phi = sla.expm(A * p.dt)
@@ -286,8 +375,16 @@ def g1_fc_ou(sc, geom, p: G1Params, rng, g):
 
 
 def g1_fc_static(geom, p: G1Params, rng):
-    """Pilot S1 negative-control FC: tanh(amp·exp(-D/λ) + iid edge noise). No SC dependence by construction."""
+    """Pilot S1 negative-control FC: tanh(amp·exp(-D/λ) + iid edge noise). No SC dependence by construction.
+    With fc_kernel != 'gauss' (calibrated v1): FC = tanh(atanh(Σ_in) + iid N(0, static_noise²)), Σ_in from
+    fc_input_cov (kernel + optional network component)."""
     N = geom.n
+    if getattr(p, "fc_kernel", "gauss") != "gauss":
+        pop = fc_input_cov(geom, p, rng)
+        E = np.triu(rng.normal(0, p.static_noise, (N, N)), 1)
+        FC = np.tanh(np.arctanh(np.clip(pop, -0.999999, 0.999999)) + E + E.T)
+        np.fill_diagonal(FC, 1.0)
+        return FC, pop
     E = np.triu(rng.normal(0, p.static_noise, (N, N)), 1)
     FC = np.tanh(p.static_amp * np.exp(-geom.D / p.static_lam) + E + E.T)
     np.fill_diagonal(FC, 1.0)
@@ -516,6 +613,20 @@ class G2Params:
     hubs: str = "iid"
     hub_length: float = 40.0
     hub_sa_align: float = 0.8
+    T_com: int = 0                    # frames for 'communicability' FC (0 = use T)
+    # --- v1 calibration extensions (defaults reproduce v0.2 behaviour exactly) ---
+    fc_kernel: str = "gauss"          # 'gauss' (v0.2) | 'exp_floor': (1-α-f)I + α exp(-D/σ_k)∘H + f·11ᵀ
+    k_floor: float = 0.0              # constant (global) input correlation f for 'exp_floor'
+    net_gamma: float = 0.0            # weight of an SC-independent bilateral 'network' input component (0 = off)
+    net_k: int = 10                   # number of smooth loading fields of that component
+    net_ell: float = 40.0             # length scale (mm) of the loading fields (mirrored |x| coordinates)
+    w_model: str = "edr"              # 'edr' (v0.2) | 'empirical': log w = f(D,h) + s_i + s_j + σ_w·q(u)
+    w_knots_d: tuple = ()             # piecewise-linear mean log-weight curve f(D): knots (mm)
+    w_knots_intra: tuple = ()         # f at the knots, within-hemisphere pairs
+    w_knots_inter: tuple = ()         # f at the knots, between-hemisphere pairs
+    w_resid_q: tuple = ()             # standardised residual quantile function at equally spaced probabilities
+    sigma_str: float = 0.0            # SD of node weight fitness s_i (spatial pattern follows `hubs`)
+    w_str_norm: float = 0.0           # κ: w_ij <- w_ij (s_i s_j)^-κ after drawing (homogenises strength; 0 = off)
 
 
 def canonical_hrf(dt, length=32.0):
@@ -538,11 +649,19 @@ def g2_sc(geom, p: G2Params, rng):
     mi = np.where(den > 0, C / np.where(den > 0, den, 1), 0.0)
     iu = np.triu_indices(N, 1)
     sel = A[iu]
-    w = np.exp(p.sigma_w * rng.standard_normal(sel.sum())) * np.exp(-geom.D[iu][sel] / p.lam_w) * \
-        (1 + mi[iu][sel]) ** p.beta_w
+    if p.w_model == "empirical":
+        pat = _hub_pattern(geom, p, rng, lt) if p.sigma_str > 0 else np.zeros(N)
+        ii, jj = iu[0][sel], iu[1][sel]
+        w = np.exp(_empirical_logw(geom, p, rng, ii, jj, pat)) * (1 + mi[ii, jj]) ** p.beta_w
+    else:
+        w = np.exp(p.sigma_w * rng.standard_normal(sel.sum())) * np.exp(-geom.D[iu][sel] / p.lam_w) * \
+            (1 + mi[iu][sel]) ** p.beta_w
     sc = np.zeros((N, N))
     sc[iu[0][sel], iu[1][sel]] = w
-    return sc + sc.T
+    sc = sc + sc.T
+    if p.w_model == "empirical":
+        sc = _strength_normalise(sc, p.w_str_norm)
+    return sc
 
 
 def _com_kernel(sc):
@@ -556,7 +675,7 @@ def g2_fc_rate_hrf(sc, geom, p: G2Params, rng, g):
     N = geom.n
     G = _as_g(g, N)
     W = G[:, None] * _spectral_normalise(sc)
-    L = np.linalg.cholesky(input_covariance(geom, p.alpha, p.sigma_k, p.interhemi_input) + 1e-9 * np.eye(N))
+    L = np.linalg.cholesky(fc_input_cov(geom, p, rng) + 1e-9 * np.eye(N))
     spt = max(1, int(round(p.TR / p.dt)))
     dt = p.TR / spt
     nburn = int(np.ceil(p.burn_s / p.TR))
@@ -587,12 +706,13 @@ def g2_fc_communicability(sc, geom, p: G2Params, rng, g):
     """Gaussian frames with covariance Σ = Σ_geo + com_scale · diag(√g) K_com diag(√g), K_com = corr(expm(S))."""
     N = geom.n
     G = _as_g(g, N)
-    S = input_covariance(geom, p.alpha, p.sigma_k, p.interhemi_input)
+    S = fc_input_cov(geom, p, rng)
     if G.any():
         sg = np.sqrt(G)
         S = S + p.com_scale * sg[:, None] * _com_kernel(sc) * sg[None, :]
     ev, V = np.linalg.eigh(S)
-    X = rng.standard_normal((p.T, N)) @ (V * np.sqrt(np.clip(ev, 0, None))).T
+    T = p.T_com if getattr(p, "T_com", 0) else p.T
+    X = rng.standard_normal((T, N)) @ (V * np.sqrt(np.clip(ev, 0, None))).T
     FC = np.corrcoef(X.T)
     np.fill_diagonal(FC, 1.0)
     return FC, cov2corr(S)

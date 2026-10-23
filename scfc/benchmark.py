@@ -122,6 +122,11 @@ class Cell:
         return (not isinstance(self.g, str)) and float(self.g) == 0.0 and self.mismatch is None
 
     @property
+    def is_null_amended(self):
+        """Amendment 1: S8 (mismatched-subject SC, null with respect to the paired SC) counts as a null cell."""
+        return self.is_null or (self.mismatch is not None)
+
+    @property
     def g_numeric(self):
         return np.nan if isinstance(self.g, str) else float(self.g)
 
@@ -159,7 +164,7 @@ def build_cells(cfg):
         for sd in (0.5, 1.0, 1.5):
             for g in two:
                 add("S5", gen, f"deg{sd:.1f}_g{g:.2f}", g=g, params={"sigma_deg": sd, "hubs": "iid"})
-        for dens in (0.05, 0.10, 0.25, 0.35, 0.50):
+        for dens in cfg.get("s6_densities", (0.05, 0.10, 0.25, 0.35, 0.50)):
             for g in two:
                 add("S6", gen, f"dens{dens:.2f}_g{g:.2f}", g=g, params={"density": dens})
         for n in (100, 400):
@@ -195,6 +200,9 @@ def get_geometry(cfg, n):
                                           sphere=z["sphere"] if "sphere" in z else None,
                                           labels=[str(x) for x in z["labels"]] if "labels" in z else None,
                                           name=f"npz{n}")
+    elif src == "real":                         # v1: real Schaefer-n centroids + Sydnor S-A axis (scfc.calibrate_v1)
+        from . import calibrate_v1 as _cal
+        geom = _cal.real_geometry(n, cfg["geometry"]["path"], cfg["geometry"]["sa_axis_csv"])
     elif src == "atlas" and n == 200:
         from . import atlas as _atlas  # DATA track
         at = _atlas.get_atlas("schaefer200")
@@ -228,7 +236,16 @@ def spatial_surrogates(cfg, geom):
 # ============================================================================ one replicate
 def _gen_params(cfg, cell):
     cls = S.GENERATORS[cell.generator].Params
-    p = {**cfg["base_params"].get(cell.generator, {}), **cell.params}
+    base = cfg["base_params"].get(cell.generator, {})
+    p = {**base, **cell.params}
+    if base.get("w_model") == "empirical":        # v1 calibrated generators (declared adaptations)
+        if cell.scenario == "S1":
+            p["sigma_str"] = 0.0                  # 'geometry only' SC: no node fitness
+        elif "sigma_deg" in cell.params and cfg.get("strength_follows_sigma_deg", True):
+            p["sigma_str"] = float(base.get("sigma_str", 0.0)) * float(cell.params["sigma_deg"])
+    for k in ("w_knots_d", "w_knots_intra", "w_knots_inter", "w_resid_q"):
+        if k in p and isinstance(p[k], list):
+            p[k] = tuple(p[k])
     valid = set(cls.__dataclass_fields__)
     return cls(**{k: v for k, v in p.items() if k in valid})
 
@@ -257,7 +274,8 @@ def simulate_cell(cfg, cell, rng, geom):
     if cell.corrupt:
         c = cfg["corruption"]
         sc, info = S.corrupt_sc(sc, geom.D, rng, c["fp_rate"], c["fp_lambda"], c["fn_max"], c["fn_power"])
-        fc = S.smooth_fc(fc, geom.D, c["fc_fwhm_mm"])
+        if c["fc_fwhm_mm"] > 0:
+            fc = S.smooth_fc(fc, geom.D, c["fc_fwhm_mm"])
         meta.update(info)
     return sc, fc, res, meta
 
@@ -276,7 +294,11 @@ def _maxT_p(obs, null, sided):
     ok = np.isfinite(obs) & np.all(np.isfinite(null), 0)
     if ok.sum() == 0:
         return np.nan
-    mu, sd = null[:, ok].mean(0), null[:, ok].std(0)
+    # v1 fix (2026-10-21): standardise over the full permutation set {observed} ∪ nulls.  Standardising by the
+    # null draws only (v0.2) shrinks each null's own extreme values but not the observed one; under exact
+    # exchangeability (200 nodes, P = 99) that gave FWER 0.127 instead of 0.05 (tests/test_v1_extensions.py).
+    allv = np.vstack([obs[None, ok], null[:, ok]])
+    mu, sd = allv.mean(0), allv.std(0)
     sd = np.where(sd > 0, sd, np.inf)
     zo, zn = (obs[ok] - mu) / sd, (null[:, ok] - mu) / sd
     if sided == "two":
@@ -327,6 +349,7 @@ def analyse_rep(cfg, cell, rep):
 
     def null_loop(label, P, make):
         skip = set(cfg.get("inference_skip", {}).get(label, []))
+        skip |= set(cfg.get("inference_skip_by_scenario", {}).get(cell.scenario, {}).get(label, []))
         rn = [n for n in reg_names if n not in skip]
         gn = [n for n in glob_names if n not in skip]
         nr = {n: [] for n in rn}
@@ -350,12 +373,16 @@ def analyse_rep(cfg, cell, rep):
         return extra
 
     timings = {}
-    if inf.get("edge_shuffle"):
+    def _runs(label):                            # v1: optional restriction of a null to listed scenarios
+        lst = cfg.get("null_scenarios", {}).get(label)
+        return bool(inf.get(label)) and (lst is None or cell.scenario in lst)
+
+    if _runs("edge_shuffle"):
         t1 = time.perf_counter()
         null_loop("edge_shuffle", inf["edge_shuffle"]["n_perm"],
                   lambda: (sc, nulls.edge_shuffle_fc(fc, sc, rng), ctx, None))
         timings["t_edge_shuffle"] = time.perf_counter() - t1
-    if inf.get("rewire"):
+    if _runs("rewire"):
         rw = inf["rewire"]
         t1 = time.perf_counter()
 
@@ -372,6 +399,26 @@ def analyse_rep(cfg, cell, rep):
         R("_run", "rewire", "frac_moved", ex[:, 0].mean())
         R("_run", "rewire", "ks_length", ex[:, 1].mean())
         R("_run", "rewire", "accept_rate", ex[:, 2].mean())
+
+    for label in ("wperm", "wperm_str"):         # v1: length-binned weight permutation (scfc.nulls_wperm)
+        wp = inf.get(label)
+        if not _runs(label):
+            continue
+        from . import nulls_wperm as _wp
+        t1 = time.perf_counter()
+
+        def mkw(wp=wp):
+            r = _wp.weight_permute_binned(sc, geom.D, rng, n_bins=wp.get("n_bins", 32),
+                                          strata=geom.hemi_pair if wp.get("stratify_hemi", True) else None,
+                                          strength_preserving=wp.get("strength_preserving", label == "wperm_str"),
+                                          swaps_per_edge=wp.get("swaps_per_edge", 20))
+            return r.sc, fc, E.SCContext(r.sc, geom.D, geom.hemi_pair), (r.frac_changed, r.corr_logw,
+                                                                          r.strength_rel_rmse, r.strength_spearman)
+        ex = null_loop(label, wp["n_null"], mkw)
+        timings[f"t_{label}"] = time.perf_counter() - t1
+        ex = np.array(ex)
+        for k, nm in enumerate(("frac_changed", "corr_logw", "strength_rel_rmse", "strength_spearman")):
+            R("_run", label, nm, ex[:, k].mean())
 
     # ---- spatial (map-level) tests
     sp = spatial_surrogates(cfg, geom)
@@ -410,7 +457,8 @@ def analyse_rep(cfg, cell, rep):
             # map-level FWER: BH-any for parametric p; max-T (Westfall–Young) for permutation nulls
             R(n, lab, "map_fwer_any", (maxT[n][lab] <= alpha) if lab in maxT[n] else _bh_any(p[ok], alpha))
             R(n, lab, "min_attainable_p", (2.0 if E.REGIONAL[n].sided == "two" else 1.0)
-              / (inf[lab]["n_null" if lab == "rewire" else "n_perm"] + 1) if lab in ("rewire", "edge_shuffle") else 0.0)
+              / (inf[lab].get("n_null", inf[lab].get("n_perm")) + 1) if lab in ("rewire", "edge_shuffle", "wperm",
+                                                                             "wperm_str") else 0.0)
         if not E.REGIONAL[n].parametric:
             R(n, "sign_rule", "node_reject", np.mean(v[ok] > 0))
     for n in glob_names:
@@ -419,6 +467,7 @@ def analyse_rep(cfg, cell, rep):
             R(n, lab, "global_reject", p <= alpha)
         if not E.GLOBAL[n].parametric:
             R(n, "sign_rule", "global_reject", gobs[n].value > 0)
+    R("_run", "none", "maxT_version", 2.0)        # 2 = observed-inclusive standardisation (v1 fix)
     R("_run", "none", "t_gen", t_gen)
     R("_run", "none", "t_total", time.perf_counter() - t0)
     for k, v in timings.items():
@@ -464,7 +513,7 @@ def run(cfg, only=None, log=print):
     blk = cfg["rep_block"]
     tasks = []
     for c in cells:
-        for b0 in range(0, cfg["reps"], blk):
+        for b0 in range(cfg.get("rep_start", 0), cfg["reps"], blk):
             b = b0 // blk
             if not os.path.exists(_shard_path(out, c, b)):
                 tasks.append((cfg, c, b, list(range(b0, min(b0 + blk, cfg["reps"])))))
@@ -548,6 +597,107 @@ def certify(summary, cells, cfg):
             out.append(dict(estimator=est, inference=lab, admissible=len(fail) == 0, n_null_cells=node["cell"].nunique(),
                             node_type1_min=node["mean"].min(), node_type1_max=node["mean"].max(),
                             sa_bound=sa_bound, n_failures=len(fail), failures="; ".join(fail[:12])))
+    return pd.DataFrame(out)
+
+
+# ============================================================================ Amendment 1 (2026-10-21T09:53:33Z)
+AMENDED_DEFAULT = {"lo": 0.025, "hi": 0.075, "alpha_family": 0.05, "liberal_bound": 0.075, "rho_max": 0.05,
+                   "s6_grid": [0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95],
+                   "map_fwer_metric": "map_fwer_any", "sa_labels": ["spin", "smash"]}
+
+
+def amended_null_cells(cells, rule=None):
+    """Null cells under Amendment 1: g = 0 cells plus S8 mismatch cells; S6 restricted to the amended density grid."""
+    rule = {**AMENDED_DEFAULT, **(rule or {})}
+    grid = [round(float(x), 6) for x in rule["s6_grid"]]
+    out = []
+    for c in cells:
+        if not c.is_null_amended:
+            continue
+        if c.scenario == "S6" and round(float(c.params.get("density", -1)), 6) not in grid:
+            continue
+        out.append(c)
+    return out
+
+
+def _binom_liberal_p(k, n, p0):
+    """Exact one-sided binomial p-value for H0: rate <= p0 against rate > p0: P(X >= k | n, p0)."""
+    return float(stats.binom.sf(k - 1, n, p0))
+
+
+def _map_check(rows, n_cells, rule, tag):
+    """Amended map-level criterion for one binary metric over null cells (rows: summary rows, one per cell).
+    Returns (failures, conservative_cells, pooled_rate)."""
+    fail, cons = [], []
+    if len(rows) == 0:
+        return [f"{tag}: not evaluated"], cons, np.nan
+    k = np.rint(rows["mean"].to_numpy() * rows["n_reps"].to_numpy()).astype(int)
+    n = rows["n_reps"].to_numpy().astype(int)
+    a_cell = rule["alpha_family"] / n_cells
+    for (_, r), kk, nn in zip(rows.iterrows(), k, n):
+        pv = _binom_liberal_p(kk, nn, rule["liberal_bound"])
+        if pv < a_cell:
+            fail.append(f"{tag}@{r['cell']}={kk}/{nn} (binom p={pv:.2g} < {a_cell:.2g})")
+        if r["mean"] < rule["lo"]:
+            cons.append(f"{tag}@{r['cell']}={r['mean']:.3f}")
+    pooled = float(k.sum() / n.sum())
+    if not (rule["lo"] <= pooled <= rule["hi"]):
+        fail.append(f"{tag}: pooled={pooled:.3f} outside [{rule['lo']}, {rule['hi']}]")
+    return fail, cons, pooled
+
+
+def certify_amended(summary, cells, cfg):
+    """Amendment 1 certification (see docs/certification_amendment_1.md).  ADMISSIBLE iff, over the amended null
+    cells of the calibration (all generators):
+      1. node-level type-I point estimate in [lo, hi] in every null cell;
+      2. map-level FWER metric (map_fwer_any for this inference): no cell liberal by an exact one-sided binomial
+         test of H0: rate <= 0.075 at alpha_family / n_null_cells, and pooled rate in [lo, hi];
+      3. S-A association tests (spin and smash map nulls, shared by the estimator's inferences) obey 2, and in
+         every null cell |mean ρ(map, S-A)| <= rho_max.
+    Conservative cells (< lo) are listed but not disqualifying.  Coverage (cells evaluated) is reported; a pair
+    evaluated in fewer than all null cells is flagged ``full_coverage = False``."""
+    rule = {**AMENDED_DEFAULT, **cfg.get("certification", {}).get("amended", {})}
+    lo, hi = rule["lo"], rule["hi"]
+    nulls_ = amended_null_cells(cells, rule)
+    null_ids = {c.id for c in nulls_}
+    n_cells = len(null_ids)
+    s = summary[summary["cell"].isin(null_ids)]
+    reg = s[s["estimator"].isin(list(E.REGIONAL))]
+    out = []
+    for est in sorted(reg["estimator"].unique()):
+        se = reg[reg["estimator"] == est]
+        shared_fail, shared_cons, pooled_sa = [], [], {}
+        rho = se[se["metric"] == "map_sa_rho"]
+        badr = rho[rho["mean"].abs() > rule["rho_max"]]
+        shared_fail += [f"rho@{r['cell']}={r['mean']:.3f}" for _, r in badr.iterrows()]
+        if len(rho) < n_cells:
+            shared_fail.append(f"rho: evaluated in {len(rho)}/{n_cells} cells")
+        for lab in rule["sa_labels"]:
+            m = se[(se["metric"] == "map_sa_reject") & (se["inference"] == lab)]
+            f, cns, pooled_sa[lab] = _map_check(m, n_cells, rule, f"sa_{lab}")
+            shared_fail += f
+            shared_cons += cns
+        for lab in sorted(set(se["inference"]) - {"none", "naive", "spin", "smash"}):
+            node = se[(se["metric"] == "node_reject") & (se["inference"] == lab)]
+            if len(node) == 0:
+                continue
+            fail = list(shared_fail)
+            cons = list(shared_cons)
+            badn = node[(node["mean"] < lo) | (node["mean"] > hi)]
+            fail += [f"node@{r['cell']}={r['mean']:.3f}" for _, r in badn.iterrows()]
+            fw = se[(se["metric"] == rule["map_fwer_metric"]) & (se["inference"] == lab)]
+            f, cns, pooled_fw = _map_check(fw, n_cells, rule, "fwer")
+            fail += f
+            cons += cns
+            ncov = node["cell"].nunique()
+            out.append(dict(estimator=est, inference=lab, admissible=len(fail) == 0, n_null_cells=n_cells,
+                            n_cells_evaluated=int(ncov), full_coverage=bool(ncov == n_cells),
+                            node_type1_min=node["mean"].min(), node_type1_max=node["mean"].max(),
+                            fwer_pooled=pooled_fw, sa_spin_pooled=pooled_sa.get("spin", np.nan),
+                            sa_smash_pooled=pooled_sa.get("smash", np.nan),
+                            max_abs_rho=float(rho["mean"].abs().max()) if len(rho) else np.nan,
+                            n_failures=len(fail), failures="; ".join(fail[:12]),
+                            n_conservative=len(cons), conservative="; ".join(cons[:12])))
     return pd.DataFrame(out)
 
 
