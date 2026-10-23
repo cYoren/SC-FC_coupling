@@ -14,9 +14,9 @@ the last column and were taken on a 12-core Linux workstation that was often sha
 | `sa-axis` | `scripts/fetch_sa_axis.py`, copy to `configs/schaefer200_sa_axis.csv`, check sha256 against both empirical configs | network (raw.githubusercontent.com) | `data/derived/`, `configs/schaefer200_sa_axis.csv` | seconds | release preparation |
 | `exploration` | QC → `run_empirical.py configs/empirical_exploration.yaml` → sensitivity → `decide_primary.py` | exploration data, S-A axis | `exploration_results/` (every row labelled EXPLORATORY) | spatial nulls 4 min 08 s (one-off, cached); subject maps ≈ 2 s per dataset; negative controls (4 nulls × 2 datasets × K = 200) 25 min 08 s wall at 3 workers | `docs/exploration_report.md` §7 |
 | `fetch-confirmatory` | `scripts/fetch_confirmatory.py --accept-hcp-terms` (40 + 190 subjects, 1690 files; resumable) | frozen plan, unlock set, `ACCEPT_HCP_TERMS=yes` | `data/…`, `data/confirmatory_sha256.csv`, `data/provenance_confirmatory_downloads.jsonl` | not timed | — |
-| `confirmatory` | QC → `run_empirical.py configs/empirical_confirmatory.yaml` → sensitivity | unlock, certified primary estimator in the config, QC exclusions wired in (see below) | `confirmatory_results/` | *estimate* ≈ 49.7 worker-h for K = 1000 (weightperm, weightperm_strength, mismatch; the 71.9 worker-h figure in the exploration report included the dropped `rewire_binary` null); ≈ 5 h wall at the config's 10 workers if scaling is linear | `docs/exploration_report.md` §7 |
+| `confirmatory` | QC → `run_empirical.py configs/empirical_confirmatory.yaml` (K = 1000) → sensitivity → `run_empirical.py configs/empirical_confirmatory_secondary.yaml` (K = 200) | unlock, S-A axis | `confirmatory_results/` | *estimate* ≈ 49.7 worker-h for K = 1000 (weightperm, weightperm_strength, mismatch; the 71.9 worker-h figure in the exploration report included the dropped `rewire_binary` null); ≈ 5 h wall at the config's 10 workers if scaling is linear | `docs/exploration_report.md` §7 |
 | `decide` | `decide_primary.py confirmatory_results --primary <config primary_estimator>` (conjunction, H2, H3, Holm) | confirmatory outputs | `decision.csv`, `decision.json` | seconds | — |
-| `figures` | `scripts/figures/make_all.py` (maintained with the manuscript) | outputs | figure files | — | — |
+| `figures` | `benchmark_macros.py`, `make_all.py`, `fill_results.py`, `make_tables.py` | benchmark and confirmatory outputs (the cached `spatial_null_surrogates.npz`, or pass `--regenerate-surrogates` to `make_all.py`) | `manuscript/figures/`, `manuscript/tables/`, `manuscript/*_macros.tex` | minutes | — |
 | `manuscript` | `cd manuscript && tectonic main.tex` | tectonic, `manuscript/` | `manuscript/main.pdf` | — | — |
 | `release-check` | validates `CITATION.cff` (cffconvert) and `.zenodo.json`; lists TODOs; fails if `.zenodo.json` has TODO identifiers or the S-A table is tracked by git | cffconvert | — | seconds | — |
 
@@ -24,29 +24,30 @@ Variables: `WORKERS=<n>` overrides the benchmark worker count; `PYTHON=` selects
 `ENV_NAME=` the conda env name. Worker counts in the configs (11 for the benchmark, 3 for exploration, 10 for
 confirmatory) are the values used or planned on the author's machine; lower them on smaller machines.
 
-## Order of operations for the preregistered analysis
+## What was run for v1.0.0 (preregistered analysis)
 
-1. `make test`, `make benchmark-v1` → certification table → primary estimator.
-2. Fill the primary estimator into `docs/analysis_plan_v1_DRAFT.md` §4 and `configs/empirical_confirmatory.yaml`; save the plan as
-   `docs/analysis_plan_v1.md` without the DRAFT status line; commit; record the plan's and the config's sha256;
-   (optionally) register the plan on OSF. The identifier of the frozen plan is the unlock value.
-3. `export SCFC_CONFIRMATORY_UNLOCK=<identifier>`; `make fetch-confirmatory ACCEPT_HCP_TERMS=yes`;
-   `make confirmatory`; `make decide`. Unset the variable afterwards.
-4. `make figures`, `make manuscript`.
+1. `make benchmark-v1` (configs `configs/v1/*.json`) → no (estimator, inference) pair certified → plan v1 re-specified
+   (C1/C2 co-primary; gSFC descriptive) and frozen: `docs/analysis_plan_v1.md`, SHA-256 `5567e3d4…`,
+   frozen-plan commit `c7dfa2f` (pre-publication hash; see `docs/COMMIT_MAP.md`).
+2. Plan and both confirmatory configs registered on OSF: [osf.io/a5xjc](https://osf.io/a5xjc/),
+   doi:10.17605/OSF.IO/A5XJC (registered 2026-10-23 17:38:06 UTC).
+3. `export SCFC_CONFIRMATORY_UNLOCK=osf.io/a5xjc`; `make fetch-confirmatory ACCEPT_HCP_TERMS=yes` (first file
+   requested 2026-10-23 17:49:13 UTC; 1690/1690 files sha256-verified, manifest in
+   `confirmatory_results/inputs/confirmatory_sha256.csv`); `make confirmatory`; `make decide`.
+   The primary run took 66 min and the secondary 36 min (6 workers, one BLAS thread per worker, 12-core laptop).
+4. `make figures`; `make manuscript`.
 
 `scripts/fetch_confirmatory.py` refuses a real run unless the unlock is set, `docs/analysis_plan_v1.md`
 exists and is not marked DRAFT, and the confirmatory config has no primary-estimator placeholder. Domhof files
 are fetched only with `--accept-hcp-terms`. `--dry-run` lists all files offline. Without the unlock it does not
 open (or hash) any confirmatory file.
 
-## Open items (must be resolved before step 3)
+**Threads.** OpenBLAS in the locked environment ignores `OMP_NUM_THREADS`; `reproduce.sh` therefore pins
+`OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS` and `NUMBA_NUM_THREADS` to 1. Without this, 6 workers oversubscribed
+12 cores and the negative control ran about 10 times slower.
 
-- **QC exclusions are not applied by the pipeline.** `scripts/run_empirical.py` resolves subjects from the
-  manifest and does not read `qc_exclusion.csv`, so qc-rule-v1 (plan §2) would not reach the confirmatory run.
-  `reproduce.sh confirmatory` therefore refuses until `run_empirical.py` applies the exclusions.
-- **Benchmark-v1 config.** `configs/benchmark_v1.yaml` still carries `CALIBRATE` placeholders and the header
-  "DO NOT RUN before generators are calibrated". The calibrated configuration used for the certifying run must
-  be committed (with its sha256) so that `make benchmark-v1` reproduces it.
-- **MICA eddy member names.** The four eddy paths in `scripts/fetch_confirmatory.py` follow the layout that
-  `scripts/qc_empirical.py` reads. They were not re-checked against the OSF zip listing during release
-  preparation; a wrong name fails loudly (`KeyError`) before anything is written.
+## Known limitations of this release
+
+- `configs/benchmark_v1.yaml` still carries `CALIBRATE` placeholders; the certifying run used the resolved
+  configurations in `configs/v1/*.json` (their sha256 are listed in `manuscript/benchmark_macros.tex`). Their
+  `output_dir`/`path` fields were written on the author's machine and are shown as `<repo>/…`.

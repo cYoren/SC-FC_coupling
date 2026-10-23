@@ -1,4 +1,4 @@
-# Fill the fields marked TODO when the DOIs exist (see release_checklist.md). Validate with: cffconvert --validate
+# Validate with: cffconvert --validate. Add the Zenodo concept DOI and the bioRxiv DOI once they exist.
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below and cite the accompanying preprint (preferred-citation)."
 type: software
@@ -6,16 +6,17 @@ title: "scfc: calibration of regional structure-function coupling estimators aga
 abstract: >-
   Calibration of regional structure-function coupling (SFC) estimators against spatial geometry: a synthetic
   ground-truth benchmark in which SC and FC share a realistic spatial embedding but FC need not depend on SC,
-  and a firewall-protected empirical pipeline that tests whether the group regional-SFC map is associated with
-  the sensorimotor-association axis after geometry residualisation (MICA-MICs, with replication in an
-  HCP-derived EBRAINS release).
+  and a firewall-protected confirmatory pipeline (preregistered at doi:10.17605/OSF.IO/A5XJC) that tests, on
+  real data, whether raw regional SFC is miscalibrated under an SC weight-permutation null and whether SC
+  predicts held-out-subject FC beyond a flexible geometry model (MICA-MICs, with replication in an HCP-derived
+  EBRAINS release).
 version: "1.0.0"
-date-released: "2026-10-21"          # TODO: set to the day the v1.0.0 GitHub release is published
+date-released: "2026-10-24"
 license: MIT
 repository-code: "https://github.com/cYoren/SC-FC_coupling"
-# doi: "10.5281/zenodo.TODO"         # TODO: Zenodo concept DOI (all versions) after the first archive
+# doi: "10.5281/zenodo.NNNNNNN"     # Zenodo concept DOI (all versions), added after the first archive
 authors:
-  - given-names: "Gustavo Cesar Sola Barreto"   # TODO: confirm the given/family split
+  - given-names: "Gustavo Cesar Sola Barreto"
     family-names: "Marcelino"
     email: "gustavo.marcelino@proton.me"
     affiliation: "Independent researcher"
@@ -78,11 +79,11 @@ references:
 preferred-citation:
   type: article
   status: preprint
-  title: "Calibrating regional structure-function coupling estimators against spatial geometry: a ground-truth benchmark and two-dataset test"
+  title: "Regional structure-function coupling estimators fail calibration against spatial geometry: a ground-truth benchmark and two-dataset test"
   authors:
     - given-names: "Gustavo Cesar Sola Barreto"
       family-names: "Marcelino"
       orcid: "https://orcid.org/0009-0000-8283-1737"
   year: 2026
   journal: "bioRxiv"
-  # doi: "10.1101/TODO"              # TODO: bioRxiv DOI once the preprint is posted
+  # doi: "10.1101/NNNN.NN.NN.NNNNNN"  # bioRxiv DOI, added once the preprint is posted

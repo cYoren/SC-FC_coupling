@@ -71,9 +71,21 @@ t_confirmatory() {
   "$PY" scripts/qc_empirical.py "$CONF_CFG" confirmatory_results/qc
   "$PY" scripts/run_empirical.py "$CONF_CFG"
   "$PY" scripts/sensitivity_empirical.py "$CONF_CFG" confirmatory_results/qc/qc_exclusion.csv
+  "$PY" scripts/run_empirical.py configs/empirical_confirmatory_secondary.yaml   # D2/D3 nulls (K = 200)
 }
 t_decide() { require_unlocked decide; "$PY" scripts/decide_primary.py confirmatory_results --primary "$(primary_of "$CONF_CFG")"; }
-t_figures() { [[ -f scripts/figures/make_all.py ]] || die "scripts/figures/make_all.py not present in this checkout."; "$PY" scripts/figures/make_all.py; }
+t_figures() {
+  # every benchmark number/table, every confirmatory figure, table and number, from the output files
+  "$PY" scripts/figures/benchmark_macros.py --bench results/benchmark_v1 --manuscript manuscript --configs configs/v1 \
+      --synthetic results/synthetic_g0
+  "$PY" scripts/figures/make_all.py --results confirmatory_results --results-secondary confirmatory_results_secondary \
+      --qc confirmatory_results/qc --synthetic-g0 results/synthetic_g0/synthetic_g0_maps_mica.npz --manuscript manuscript
+  "$PY" scripts/figures/fill_results.py --results confirmatory_results --results-secondary confirmatory_results_secondary \
+      --qc confirmatory_results/qc --primary "$(primary_of "$CONF_CFG")" --out manuscript/results_macros.tex \
+      --check-tex manuscript/main.tex --keys-csv manuscript/results_keys.csv
+  "$PY" scripts/figures/make_tables.py --results confirmatory_results --qc confirmatory_results/qc \
+      --primary "$(primary_of "$CONF_CFG")" --manuscript manuscript
+}
 t_manuscript() {
   [[ -f manuscript/main.tex ]] || die "manuscript/main.tex not present in this checkout."
   command -v tectonic >/dev/null || die "tectonic not found (conda install -c conda-forge tectonic)."

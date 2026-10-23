@@ -89,7 +89,8 @@ def test_refuses_without_frozen_plan(tmp_path, monkeypatch, frozen):
 
 def test_refuses_with_placeholder_config(tmp_path, monkeypatch, frozen):
     monkeypatch.setenv(split.UNLOCK_ENV, "test-only-id")
-    repo_cfg = Path(__file__).parents[1] / "configs" / "empirical_confirmatory.yaml"
+    # the frozen repo config no longer carries the placeholder; the pre-freeze TEMPLATE does
+    repo_cfg = Path(__file__).parents[1] / "configs" / "empirical_confirmatory_TEMPLATE.yaml"
     assert fc.PLACEHOLDER in repo_cfg.read_text()
     with pytest.raises(fc.FetchRefused, match="primary_estimator"):
         fc.main(["--accept-hcp-terms", "--plan", frozen[1], "--config", str(repo_cfg), *_roots(tmp_path)])
