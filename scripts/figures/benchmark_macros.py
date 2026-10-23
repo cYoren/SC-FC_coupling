@@ -455,7 +455,7 @@ def main(argv=None):
             row += [rng_(ra.node_type1_min, ra.node_type1_max), intf(ra.n_failures), intf(ro.n_failures)]
         row.append("no" if not any(bool(crow(df, c, e, i).admissible) for df in (am, og) for c in CALS) else "yes")
         rows.append(row)
-    hdr = ["(estimator, inference)", r"\multicolumn{3}{c}{MICA-like}", r"\multicolumn{3}{c}{HCP-like}", ""]
+    hdr = ["{}(estimator, inference)", r"\multicolumn{3}{c}{MICA-like}", r"\multicolumn{3}{c}{HCP-like}", ""]
     sub = ["", "type-I range", "A1 fail.", "orig. fail.", "type-I range", "A1 fail.", "orig. fail.", "admissible"]
     txt = [r"\begin{tabular}{@{}lrrrrrrc@{}}", r"\toprule", " & ".join(hdr) + r" \\",
            r"\cmidrule(lr){2-4}\cmidrule(lr){5-7}", " & ".join(sub) + r" \\", r"\midrule"]
@@ -466,10 +466,10 @@ def main(argv=None):
     # supplementary full certification tables (both rules)
     def cert_table(df, rule, label, caption):
         if rule == "amended":
-            hdr = ["(estimator, inference)", "cells", "reps", "node type-I", "FWER", "spin", "SMASH",
+            hdr = ["{}(estimator, inference)", "cells", "reps", "node type-I", "FWER", "spin", "SMASH",
                    r"$\max|\bar\rho|$", "fail.", "adm."]
         else:
-            hdr = ["(estimator, inference)", "cells", "reps", "node type-I", r"S-A bound", "fail.", "adm."]
+            hdr = ["{}(estimator, inference)", "cells", "reps", "node type-I", r"S-A bound", "fail.", "adm."]
         rows = []
         for c in CALS:
             rows.append([r"\multicolumn{%d}{@{}l}{\textit{%s calibration}}" % (len(hdr), CALNAME[c])])
@@ -485,7 +485,7 @@ def main(argv=None):
 
     (T / "B_cert_amended.tex").write_text(cert_table(am, "amended", "tab:s-cert-amended",
         r"Benchmark-v1 certification under Amendment 1, all (estimator, inference) pairs and both calibrations "
-        r"(\code{certification_v1.csv}). Cells: null cells in which node-level type-I was evaluated (of "
+        r"(\texttt{certification\_v1.csv}). Cells: null cells in which node-level type-I was evaluated (of "
         + M["cert:nnull:amended"] + r"); pairs with fewer cells have restricted coverage. FWER pooled: map-level "
         r"family-wise rejection pooled over null cells (BH-any for parametric $p$, corrected max-$T$ for permutation nulls; "
         r"`--' = not evaluated). Spin, SMASH: rejection rate of the map-to-S-A test of $g=0$ maps (spin or BrainSMASH null) pooled over null cells. "
@@ -587,7 +587,7 @@ def main(argv=None):
             r = PW[(PW.calibration == c) & (PW.estimator == e) & (PW.inference == i)].iloc[0]
             row.append(f"{num(r.power)} ({num(r.se)})")
         rows.append(row)
-    (T / "B_power_gcal.tex").write_text(tabular(["(estimator, inference)", "MICA-like", "HCP-like"], rows, "@{}lrr@{}"))
+    (T / "B_power_gcal.tex").write_text(tabular(["{}(estimator, inference)", "MICA-like", "HCP-like"], rows, "@{}lrr@{}"))
     # mechanism table
     rows = [[lab, num(r["node"]), num(r["se"]), num(r["fwer"], 2)] for lab, r in zip(
         ["S1 as run (strength normalisation on, SC-independent FC component on)", "strength normalisation off ($\\kappa=0$)",
