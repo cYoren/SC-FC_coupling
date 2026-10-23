@@ -15,7 +15,8 @@ SCFC_CONFIRMATORY_UNLOCK set to the identifier of the frozen plan.
    - Seen there: gSFC group ρ(map, S-A axis) = +0.293 (MICA; spin p 0.064, BrainSMASH p 0.026) and +0.136 (Domhof; p 0.57/0.33).
    - Raw Pearson ρ = −0.156 / −0.476.
    - Weight-permutation negative-control rates for gSFC: 0.035–0.075.
-   - Raw estimators reject in ≥ 95.5% of null replicates.
+   - Raw regional estimators rejected the S-A test under BrainSMASH in ≥ 95.5% of weight-null replicates. Under spin tests the rates were lower
+     (e.g. raw Pearson, Hungarian spin, MICA: 0.565).
 6. Verification opened MICA HC001/HC002 and Domhof 000 (all in the exploration set).
 7. Firewall incident: Domhof 001 files were present in the exploration bundle due to a packaging error. They were never loaded, were
    deleted unread, and 001 stays confirmatory (docs/decisions/2026-10-21_firewall_incident_domhof001.md).
@@ -55,7 +56,7 @@ SCFC_CONFIRMATORY_UNLOCK set to the identifier of the frozen plan.
 
 ## 4. Primary endpoint and test (MICA-MICs)
 - Endpoint: ρ_SA = Spearman correlation between the group primary-estimator map and the S-A axis value (200 parcels).
-- Test (two-sided, α = 0.05). "Association present" requires ALL three:
+- Test (two-sided, α = 0.05). For (i)–(ii), p = (1 + #{|ρ*| ≥ |ρ_SA|}) / (N + 1) over the N surrogates. "Association present" requires ALL three:
   - (i) Váša spin test, 10,000 rotations;
   - (ii) BrainSMASH variogram-matched surrogates, 10,000;
   - (iii) SC weight-permutation null: K = 1,000 replicates in which each subject's SC weights are permuted within 32 distance-quantile
@@ -77,11 +78,12 @@ SCFC_CONFIRMATORY_UNLOCK set to the identifier of the frozen plan.
   - the raw estimator's group-map S-A test (BrainSMASH) rejects at a rate > 0.075 (one-sided exact binomial vs 0.075);
   - the primary estimator's rejection rate is not significantly > 0.075.
 - H3, incremental SC information beyond geometry. The held-out-subject global ΔR² (FC ~ spline(D) × hemi + log SC vs without SC;
-  subject-centred; leave-one-subject-out) exceeds the 95th percentile of its weight-permutation null.
+  subject-centred; full interaction; leave-one-subject-out; mean over held-out subjects) is compared with its weight-permutation null.
+  One-sided p = (1 + #{null ≥ obs}) / (K + 1). Supported if the Holm-adjusted p < 0.05.
 - Reported without a hypothesis test, as secondary descriptives:
   - the primary endpoint under the strength-preserving weight null (stricter);
   - mismatched-subject pairing (SC of j with FC of i), which estimates the population-shared component;
-  - the raw-vs-primary ρ_SA difference with bootstrap CI.
+  - the raw-vs-primary ρ_SA difference with a subject-bootstrap CI, computed from subject_maps.csv by scripts/figures/fill_results.py.
 
 ## 7. Exploratory (labelled as such)
 - Other estimators: Spearman raw, partial r|D, VR R², VR ΔR² over spline D.
