@@ -28,7 +28,7 @@ confirmatory) are the values used or planned on the author's machine; lower them
 
 1. `make benchmark-v1` (configs `configs/v1/*.json`) → no (estimator, inference) pair certified → plan v1 re-specified
    (C1/C2 co-primary; gSFC descriptive) and frozen: `docs/analysis_plan_v1.md`, SHA-256 `5567e3d4…`,
-   frozen-plan commit `c7dfa2f` (pre-publication hash; see `docs/COMMIT_MAP.md`).
+   frozen-plan commit `d38a0b6`, tag `frozen-plan-v1` (registered on OSF under its pre-publication hash `c7dfa2f`; see `docs/COMMIT_MAP.md`).
 2. Plan and both confirmatory configs registered on OSF: [osf.io/a5xjc](https://osf.io/a5xjc/),
    doi:10.17605/OSF.IO/A5XJC (registered 2026-10-23 17:38:06 UTC).
 3. `export SCFC_CONFIRMATORY_UNLOCK=osf.io/a5xjc`; `make fetch-confirmatory ACCEPT_HCP_TERMS=yes` (first file

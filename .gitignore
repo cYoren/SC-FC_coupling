@@ -31,3 +31,8 @@ confirmatory_results*/null_sc_diagnostics.csv
 confirmatory_results*/real_maps.npz
 confirmatory_results*/spatial_null_surrogates.npz
 scfc_provenance.jsonl
+
+# LaTeX build logs and internal notes
+manuscript/*.log
+manuscript/*.blg
+manuscript/manuscript_changes.md

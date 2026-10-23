@@ -1,4 +1,4 @@
-# manuscript/ — results-ready source (no confirmatory result exists yet)
+# manuscript/ — preprint source (confirmatory results filled from `confirmatory_results*/`)
 
 | file | role |
 |---|---|
