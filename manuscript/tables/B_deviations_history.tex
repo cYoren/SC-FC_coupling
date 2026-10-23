@@ -1,0 +1,17 @@
+\begin{tabular}{@{}p{0.17\linewidth}p{0.43\linewidth}p{0.17\linewidth}p{0.17\linewidth}@{}}
+\toprule
+item & what & reason & consequence \\
+\midrule
+Benchmark replicates & null cells: 200 replicates for raw Pearson/Spearman, partial $r\,|\,D$ and gSFC under parametric, edge-shuffle and weight-permutation inference; 100 for VR estimators under weight permutation; S4 power cells 100 & compute budget & declared \\
+Restricted coverage & 15 pairs per calibration (binary rewiring, strength-preserving weight permutation, VR edge shuffle, CV $\Delta R^2$ weight permutation) evaluated in 4 null cells (S1/S2) with 100 replicates; S4 $g=0.50$ power at 30 replicates & compute budget & these pairs cannot be certified; all failed in the cells evaluated \\
+Map-level FWER for permutation nulls & from 100 replicates; 106{,}400 pre-fix rows discarded; VR estimators under weight permutation have no valid map-level FWER & max-$T$ defect (next row) & VR verdicts rest on node-level failures \\
+max-$T$ defect & null-only standardisation gave FWER 0.127 under exact exchangeability; observed-inclusive standardisation gives 0.046--0.052 (regression test added) & bug found during the run & affected rows discarded before any certification was computed \\
+Calibrated effect size & $g_\mathrm{cal}$ capped at 0.95: simulated mean gSFC 0.055--0.107 vs exploration 0.167 (MICA) and 0.157 (HCP) & generators cannot reach the empirical value & power is reported at the cap \\
+Whole-matrix (global) estimators & parametric $p$ in every cell; permutation only in S1/S2; not certified & compute budget & no global estimator is used \\
+S7 node-count cells & S-A axis transferred to $N=100/400$ by nearest Schaefer-200 centroid; sphere coordinates approximated from fsaverage5 centroids & no released S-A values at these resolutions & approximation \\
+Permutation level & equal-tailed $p$ with $P=99$ has exact level 0.04 & finite $P$ & slightly conservative node-level permutation tests \\
+Firewall incident & Schaefer-200 files of Domhof subject 001 (confirmatory) were present in the exploration bundle; never loaded, deleted unread; subject stays confirmatory & packaging error & none on data access \\
+Certification Amendment 1 & per-cell point-estimate band replaced by an exact binomial liberality test plus a pooled band; S6 grid extended; S8 added & original rule fails exactly calibrated tests often & made before any benchmark-v1 result was seen; both rules reported \\
+Plan re-specification & no admissible pair under either rule (0 of 128 pair--calibration--rule combinations) $\Rightarrow$ no primary estimator; confirmatory endpoints re-specified as C1/C2; the gradient test became descriptive D1 & pre-specified contingency & made before any confirmatory subject was opened (plan \S0.10) \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,79 @@
+\begin{longtable}{@{}lrrrrrrrrc@{}}
+\caption{Benchmark-v1 certification under Amendment 1, all (estimator, inference) pairs and both calibrations (\code{certification_v1.csv}). Cells: null cells in which node-level type-I was evaluated (of 42); pairs with fewer cells have restricted coverage. FWER pooled: map-level family-wise rejection pooled over null cells (BH-any for parametric $p$, corrected max-$T$ for permutation nulls; `--' = not evaluated). Spin, SMASH: rejection rate of the map-to-S-A test of $g=0$ maps (spin or BrainSMASH null) pooled over null cells. $\max|\bar\rho|$: largest absolute mean $\rho(\text{map},\text{S-A})$ in a null cell. SYNTHETIC.}\label{tab:s-cert-amended}\\
+\toprule
+(estimator, inference) & cells & reps & node type-I & FWER & spin & SMASH & $\max|\bar\rho|$ & fail. & adm. \\
+\midrule
+\endfirsthead
+\toprule
+(estimator, inference) & cells & reps & node type-I & FWER & spin & SMASH & $\max|\bar\rho|$ & fail. & adm. \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\multicolumn{10}{@{}l}{\textit{MICA-like calibration}} \\
+raw Pearson $\cdot$ parametric & 42 & 200 & 0.052--0.991 & 0.949 & 0.058 & 0.042 & 0.061 & 85 & no \\
+raw Pearson $\cdot$ FC edge shuffle & 42 & 200 & 0.041--0.985 & 0.948 & 0.058 & 0.042 & 0.061 & 85 & no \\
+raw Pearson $\cdot$ SC weight perm. & 42 & 200 & 0.035--0.083 & 0.051 & 0.058 & 0.042 & 0.061 & 6 & no \\
+raw Pearson $\cdot$ SC weight perm. (strength) & 4 & 100 & 0.085--0.128 & 0.629 & 0.058 & 0.042 & 0.061 & 10 & no \\
+raw Pearson $\cdot$ binary rewiring & 4 & 100 & 0.016--0.062 & 0.087 & 0.058 & 0.042 & 0.061 & 4 & no \\
+raw Spearman $\cdot$ parametric & 42 & 200 & 0.051--0.977 & 0.956 & 0.064 & 0.040 & 0.072 & 87 & no \\
+raw Spearman $\cdot$ FC edge shuffle & 42 & 200 & 0.042--0.965 & 0.940 & 0.064 & 0.040 & 0.072 & 87 & no \\
+raw Spearman $\cdot$ SC weight perm. & 42 & 200 & 0.032--0.073 & 0.054 & 0.064 & 0.040 & 0.072 & 5 & no \\
+raw Spearman $\cdot$ SC weight perm. (strength) & 4 & 100 & 0.102--0.134 & 0.738 & 0.064 & 0.040 & 0.072 & 12 & no \\
+raw Spearman $\cdot$ binary rewiring & 4 & 100 & 0.017--0.058 & 0.071 & 0.064 & 0.040 & 0.072 & 5 & no \\
+partial $r\,|\,D$ $\cdot$ parametric & 42 & 200 & 0.051--0.238 & 0.268 & 0.081 & 0.073 & 0.032 & 65 & no \\
+partial $r\,|\,D$ $\cdot$ FC edge shuffle & 42 & 200 & 0.041--0.204 & 0.242 & 0.081 & 0.073 & 0.032 & 43 & no \\
+partial $r\,|\,D$ $\cdot$ SC weight perm. & 42 & 200 & 0.037--0.066 & 0.052 & 0.081 & 0.073 & 0.032 & 2 & no \\
+partial $r\,|\,D$ $\cdot$ SC weight perm. (strength) & 4 & 100 & 0.073--0.126 & 0.487 & 0.081 & 0.073 & 0.032 & 7 & no \\
+partial $r\,|\,D$ $\cdot$ binary rewiring & 4 & 100 & 0.022--0.073 & 0.092 & 0.081 & 0.073 & 0.032 & 5 & no \\
+gSFC $\cdot$ parametric & 42 & 200 & 0.048--0.127 & 0.072 & 0.067 & 0.065 & 0.045 & 6 & no \\
+gSFC $\cdot$ FC edge shuffle & 42 & 200 & 0.037--0.105 & 0.068 & 0.067 & 0.065 & 0.045 & 6 & no \\
+gSFC $\cdot$ SC weight perm. & 42 & 200 & 0.039--0.100 & 0.075 & 0.067 & 0.065 & 0.045 & 7 & no \\
+gSFC $\cdot$ SC weight perm. (strength) & 4 & 100 & 0.059--0.107 & 0.333 & 0.067 & 0.065 & 0.045 & 6 & no \\
+gSFC $\cdot$ binary rewiring & 4 & 100 & 0.021--0.082 & 0.121 & 0.067 & 0.065 & 0.045 & 7 & no \\
+CV $\Delta R^2$ $\cdot$ SC weight perm. & 4 & 100 & 0.051--0.076 & 0.117 & 0.064 & 0.056 & 0.049 & 3 & no \\
+CV $\Delta R^2$ $\cdot$ sign rule & 42 & 200 & 0.171--0.312 & -- & 0.064 & 0.056 & 0.049 & 43 & no \\
+VR $R^2$ $\cdot$ parametric & 42 & 200 & 0.843--0.991 & 1.000 & 0.130 & 0.069 & 0.067 & 109 & no \\
+VR $R^2$ $\cdot$ FC edge shuffle & 4 & 100 & 0.954--0.985 & 1.000 & 0.130 & 0.069 & 0.067 & 32 & no \\
+VR $R^2$ $\cdot$ SC weight perm. & 42 & 100 & 0.045--0.145 & -- & 0.130 & 0.069 & 0.067 & 29 & no \\
+VR $R^2$ $\cdot$ SC weight perm. (strength) & 4 & 100 & 0.065--0.080 & 0.163 & 0.130 & 0.069 & 0.067 & 29 & no \\
+VR $R^2$ $\cdot$ binary rewiring & 4 & 100 & 0.019--0.037 & 0.017 & 0.130 & 0.069 & 0.067 & 26 & no \\
+VR $\Delta R^2$ (spline) $\cdot$ parametric & 42 & 200 & 0.041--0.189 & 0.241 & 0.067 & 0.058 & 0.022 & 58 & no \\
+VR $\Delta R^2$ (spline) $\cdot$ FC edge shuffle & 4 & 100 & 0.058--0.145 & 0.271 & 0.067 & 0.058 & 0.022 & 4 & no \\
+VR $\Delta R^2$ (spline) $\cdot$ SC weight perm. & 42 & 100 & 0.041--0.138 & -- & 0.067 & 0.058 & 0.022 & 4 & no \\
+VR $\Delta R^2$ (spline) $\cdot$ SC weight perm. (strength) & 4 & 100 & 0.059--0.069 & 0.104 & 0.067 & 0.058 & 0.022 & 1 & no \\
+VR $\Delta R^2$ (spline) $\cdot$ binary rewiring & 4 & 100 & 0.009--0.042 & 0.008 & 0.067 & 0.058 & 0.022 & 2 & no \\
+\multicolumn{10}{@{}l}{\textit{HCP-like calibration}} \\
+raw Pearson $\cdot$ parametric & 42 & 200 & 0.049--0.829 & 0.918 & 0.128 & 0.128 & 0.144 & 154 & no \\
+raw Pearson $\cdot$ FC edge shuffle & 42 & 200 & 0.040--0.781 & 0.911 & 0.128 & 0.128 & 0.144 & 154 & no \\
+raw Pearson $\cdot$ SC weight perm. & 42 & 200 & 0.033--0.055 & 0.035 & 0.128 & 0.128 & 0.144 & 71 & no \\
+raw Pearson $\cdot$ SC weight perm. (strength) & 4 & 100 & 0.088--0.114 & 0.562 & 0.128 & 0.128 & 0.144 & 80 & no \\
+raw Pearson $\cdot$ binary rewiring & 4 & 100 & 0.028--0.040 & 0.040 & 0.128 & 0.128 & 0.144 & 71 & no \\
+raw Spearman $\cdot$ parametric & 42 & 200 & 0.048--0.656 & 0.915 & 0.128 & 0.117 & 0.129 & 151 & no \\
+raw Spearman $\cdot$ FC edge shuffle & 42 & 200 & 0.040--0.600 & 0.871 & 0.128 & 0.117 & 0.129 & 149 & no \\
+raw Spearman $\cdot$ SC weight perm. & 42 & 200 & 0.030--0.051 & 0.039 & 0.128 & 0.117 & 0.129 & 68 & no \\
+raw Spearman $\cdot$ SC weight perm. (strength) & 4 & 100 & 0.102--0.117 & 0.583 & 0.128 & 0.117 & 0.129 & 77 & no \\
+raw Spearman $\cdot$ binary rewiring & 4 & 100 & 0.027--0.039 & 0.052 & 0.128 & 0.117 & 0.129 & 68 & no \\
+partial $r\,|\,D$ $\cdot$ parametric & 42 & 200 & 0.049--0.267 & 0.266 & 0.076 & 0.075 & 0.072 & 72 & no \\
+partial $r\,|\,D$ $\cdot$ FC edge shuffle & 42 & 200 & 0.039--0.228 & 0.242 & 0.076 & 0.075 & 0.072 & 40 & no \\
+partial $r\,|\,D$ $\cdot$ SC weight perm. & 42 & 200 & 0.038--0.054 & 0.047 & 0.076 & 0.075 & 0.072 & 5 & no \\
+partial $r\,|\,D$ $\cdot$ SC weight perm. (strength) & 4 & 100 & 0.076--0.110 & 0.458 & 0.076 & 0.075 & 0.072 & 14 & no \\
+partial $r\,|\,D$ $\cdot$ binary rewiring & 4 & 100 & 0.036--0.046 & 0.062 & 0.076 & 0.075 & 0.072 & 5 & no \\
+gSFC $\cdot$ parametric & 42 & 200 & 0.048--0.091 & 0.066 & 0.059 & 0.062 & 0.039 & 4 & no \\
+gSFC $\cdot$ FC edge shuffle & 42 & 200 & 0.038--0.075 & 0.059 & 0.059 & 0.062 & 0.039 & 2 & no \\
+gSFC $\cdot$ SC weight perm. & 42 & 200 & 0.039--0.078 & 0.064 & 0.059 & 0.062 & 0.039 & 4 & no \\
+gSFC $\cdot$ SC weight perm. (strength) & 4 & 100 & 0.065--0.099 & 0.357 & 0.059 & 0.062 & 0.039 & 7 & no \\
+gSFC $\cdot$ binary rewiring & 4 & 100 & 0.036--0.067 & 0.138 & 0.059 & 0.062 & 0.039 & 3 & no \\
+CV $\Delta R^2$ $\cdot$ SC weight perm. & 4 & 100 & 0.053--0.070 & 0.060 & 0.086 & 0.087 & 0.161 & 10 & no \\
+CV $\Delta R^2$ $\cdot$ sign rule & 42 & 200 & 0.166--0.354 & -- & 0.086 & 0.087 & 0.161 & 53 & no \\
+VR $R^2$ $\cdot$ parametric & 42 & 200 & 0.475--0.921 & 1.000 & 0.182 & 0.171 & 0.148 & 203 & no \\
+VR $R^2$ $\cdot$ FC edge shuffle & 4 & 100 & 0.738--0.819 & 1.000 & 0.182 & 0.171 & 0.148 & 127 & no \\
+VR $R^2$ $\cdot$ SC weight perm. & 42 & 100 & 0.046--0.120 & -- & 0.182 & 0.171 & 0.148 & 124 & no \\
+VR $R^2$ $\cdot$ SC weight perm. (strength) & 4 & 100 & 0.069--0.074 & 0.115 & 0.182 & 0.171 & 0.148 & 119 & no \\
+VR $R^2$ $\cdot$ binary rewiring & 4 & 100 & 0.036--0.046 & 0.055 & 0.182 & 0.171 & 0.148 & 118 & no \\
+VR $\Delta R^2$ (spline) $\cdot$ parametric & 42 & 200 & 0.045--0.181 & 0.234 & 0.070 & 0.063 & 0.016 & 66 & no \\
+VR $\Delta R^2$ (spline) $\cdot$ FC edge shuffle & 4 & 100 & 0.069--0.159 & 0.365 & 0.070 & 0.063 & 0.016 & 6 & no \\
+VR $\Delta R^2$ (spline) $\cdot$ SC weight perm. & 42 & 100 & 0.042--0.130 & -- & 0.070 & 0.063 & 0.016 & 4 & no \\
+VR $\Delta R^2$ (spline) $\cdot$ SC weight perm. (strength) & 4 & 100 & 0.061--0.069 & 0.133 & 0.070 & 0.063 & 0.016 & 2 & no \\
+VR $\Delta R^2$ (spline) $\cdot$ binary rewiring & 4 & 100 & 0.045--0.100 & 0.152 & 0.070 & 0.063 & 0.016 & 3 & no \\
+\end{longtable}

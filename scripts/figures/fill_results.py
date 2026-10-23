@@ -38,7 +38,7 @@ RAW = "raw_pearson_nonzero"
 MASTER_SEED = 20261021          # analysis plan §9
 N_BOOT_DIFF = 10000             # plan §4 (same resample count as the primary CI)
 ALPHA = 0.05
-SECTIONS = ("empirical", "benchmark")
+SECTIONS = ("empirical",)   # benchmark numbers: scripts/figures/benchmark_macros.py -> benchmark_macros.tex
 
 
 class MissingKey(RuntimeError):
@@ -142,6 +142,11 @@ def build_spec(g_levels=None):
             ("h3_p", "p", "H3: upper-tail permutation p"),
             ("h3_p_holm", "p", "H3: Holm-adjusted p"),
             ("h3_supported", "supported", "H3 decision"),
+            # frozen plan v1 names (decide_primary.py): C1 = raw-SFC miscalibration (h2_raw_* columns),
+            # C2 = held-out SC information beyond geometry (h3_* columns), D1 = gSFC conjunction (descriptive)
+            ("C1_supported", "supported", "C1 decision: Holm-adjusted binomial p < 0.05 (plan v1 §4)"),
+            ("C2_supported", "supported", "C2 decision: Holm-adjusted permutation p < 0.05 (plan v1 §4)"),
+            ("D1_conjunction_met", "met", "D1 (descriptive, gSFC not certified): spin, BrainSMASH and weight-null p all < 0.05"),
         ]
         for c, kind, desc in dcols:
             add(f"decision.csv:{ds}:{c}", "empirical", "decision.csv", f"row dataset=={ds}; column {c}", kind,
@@ -152,7 +157,8 @@ def build_spec(g_levels=None):
                                   ("boot_bca_lo", "f3", "BCa 95% CI lower"), ("boot_bca_hi", "f3", "BCa 95% CI upper"),
                                   ("p_spin_vasa", "p", "spin p (Vasa)"), ("p_spin_hungarian", "p", "spin p (Hungarian; exploratory variant)"),
                                   ("p_smash", "p", "BrainSMASH p"), ("n_nodes", "int", "valid nodes in group map"),
-                                  ("n_sig_fdr", "int", "nodes with FDR q < 0.05 (one-sample t across subjects; exploratory)")]:
+                                  ("n_sig_fdr", "int", "nodes with FDR q < 0.05 (one-sample t across subjects; D4)"),
+                                  ("n_pos_sig_fdr", "int", "positive nodes with FDR q < 0.05 (D4)")]:
                 add(f"group_sa.csv:{ds}:{est}:{c}", "empirical", "group_sa.csv",
                     f"row dataset=={ds}, estimator=={est}; column {c}", kind, f"{ds}, {est} estimator: {desc}")
         # ---- negative_control_reps.csv — rejection rates with Clopper-Pearson CIs, null rho distributions
@@ -165,12 +171,37 @@ def build_spec(g_levels=None):
                         ("reject_smash_cp_lo", "f3", "Clopper-Pearson 95% CI lower"),
                         ("reject_smash_cp_hi", "f3", "Clopper-Pearson 95% CI upper"),
                         ("reject_spin", "f3", "fraction with spin (Vasa) p < 0.05"),
+                        ("reject_spin_hungarian", "f3", "fraction with spin (Hungarian) p < 0.05"),
                         ("rho_mean", "f3", "mean null rho(map, S-A)"), ("rho_sd", "f3", "SD of null rho"),
                         ("rho_q025", "f3", "2.5% quantile of null rho"), ("rho_q975", "f3", "97.5% quantile of null rho"),
                         ("p_obs_equal_tail", "p", "observed rho vs this null, equal-tail p (descriptive unless weightperm/primary)")]:
                     add(f"{base}:{q}", "empirical", "negative_control_reps.csv",
                         f"rows dataset=={ds}, null=={null}, estimator=={est}; {q}", kind,
                         f"{ds}, {null} null, {est} estimator: {desc}")
+        add(f"negative_control_reps.csv:{ds}:weightperm:any:dr2_null_median", "empirical", "negative_control_reps.csv",
+            f"rows dataset=={ds}, null==weightperm, one row per rep; median of heldout_dr2_subject_mean", "f4",
+            f"{ds}: median of the weight-null held-out Delta R^2 (C2 null)")
+        add(f"negative_control_reps.csv:{ds}:weightperm:any:dr2_obs_minus_null_median", "empirical",
+            "negative_control_reps.csv", "decision.csv h3_obs_dr2 minus the weight-null median", "f4",
+            f"{ds}: observed Delta R^2 minus null median (sign used by the C2 replication rule, plan v1 §5)")
+        # ---- C2 magnitude (plan v1 §4): Delta R^2, geometry-only R^2, their ratio; subject bootstrap over held-out subjects
+        for q, kind, desc in [("r2_geo_mean", "f4", "mean held-out R^2 of the geometry-only model"),
+                              ("ratio", "f3", "mean Delta R^2 / mean geometry-only R^2"),
+                              ("dr2_boot_lo", "f4", "Delta R^2 subject-bootstrap 95% CI lower"),
+                              ("dr2_boot_hi", "f4", "Delta R^2 subject-bootstrap 95% CI upper"),
+                              ("ratio_boot_lo", "f3", "ratio subject-bootstrap 95% CI lower"),
+                              ("ratio_boot_hi", "f3", "ratio subject-bootstrap 95% CI upper")]:
+            add(f"heldout_dr2.csv:{ds}:subject-full:{q}", "empirical", "heldout_dr2.csv",
+                f"rows dataset=={ds}, center==subject, interaction_requested==full; {q} (percentile bootstrap over "
+                f"held-out subjects, {N_BOOT_DIFF} resamples, seed [{MASTER_SEED}, crc32('{ds}'), crc32('boot_c2')])", kind,
+                f"{ds}: C2 magnitude, {desc}")
+        # ---- D5: QC-flag sensitivity (scripts/sensitivity_empirical.py, analysis s1_drop_flagged)
+        for est in ("raw", "primary"):
+            for q, kind, desc in [("rho", "f3", "rho with S-A axis"), ("p_spin_vasa", "p", "spin p"),
+                                  ("p_smash", "p", "BrainSMASH p"), ("n_subjects", "int", "subjects retained")]:
+                add(f"group_sa_sensitivity.csv:{ds}:{est}:{q}", "empirical", "group_sa_sensitivity.csv",
+                    f"rows dataset=={ds}, analysis==s1_drop_flagged, estimator=={est}; {q}", kind,
+                    f"{ds}, D5 flagged subjects dropped, {est}: {desc}")
         # ---- null_sc_diagnostics.csv — what the SC nulls changed
         for q, kind, desc in [("weightperm:frac_weight_changed_mean", "pct1", "mean fraction of edge weights changed"),
                               ("weightperm:frac_weight_changed_min", "pct1", "minimum fraction of edge weights changed"),
@@ -207,47 +238,12 @@ def build_spec(g_levels=None):
             add(f"qc_metrics.csv:{ds}:{q}", "empirical", "qc_metrics.csv",
                 f"rows dataset=={ds} and not excluded in qc_exclusion.csv; {q}", kind, f"{ds}: {desc}")
     add("decision.csv:all:replication_success", "empirical", "decision.csv",
-        "column replication_success (identical in both rows)", "met", "replication rule (plan §5)")
-
-    # ---- benchmark (scfc.benchmark outputs; summary.csv, certification.csv, amended certification file)
-    add("summary.csv:all:n_reps_min", "benchmark", "summary.csv", "min n_reps over node_reject rows", "int",
-        "smallest replicate count of any benchmark cell")
-    add("summary.csv:all:n_reps_max", "benchmark", "summary.csv", "max n_reps over node_reject rows", "int",
-        "largest replicate count of any benchmark cell")
-    add("summary.csv:all:n_cells", "benchmark", "summary.csv", "unique cell ids", "int", "benchmark cells")
-    add("summary.csv:all:n_null_cells", "benchmark", "summary.csv", "unique cell ids with g==0 and scenario!=S8",
-        "int", "null cells (g = 0, matched SC)")
-    for est, infs in (("raw", ("parametric", "edge_shuffle", "rewire")),
-                      ("raw_spearman_nonzero", ("parametric", "edge_shuffle")),
-                      ("primary", ("parametric", "edge_shuffle", "rewire"))):
-        for inf in infs:
-            for q in ("min", "max"):
-                add(f"summary.csv:{est}|{inf}:node_reject:null_{q}", "benchmark", "summary.csv",
-                    f"metric node_reject, estimator {est}, inference {inf}; {q} of cell means over null cells", "f3",
-                    f"node-level type-I, {est} with {inf} inference, {q} over null cells")
-    for est in ("raw", "primary"):
-        for inf in ("spin", "smash"):
-            for q in ("min", "max"):
-                add(f"summary.csv:{est}|{inf}:map_sa_reject:null_{q}", "benchmark", "summary.csv",
-                    f"metric map_sa_reject, inference {inf}; {q} over null cells", "f3",
-                    f"map-level S-A false-positive rate, {est}, {inf} null, {q} over null cells")
-        add(f"summary.csv:{est}|none:map_sa_rho:null_absmax", "benchmark", "summary.csv",
-            "metric map_sa_rho; max |cell mean| over null cells", "f3",
-            f"largest |mean rho(g=0 map, S-A)| over null cells, {est}")
-    for gen in ("G1", "G2"):
-        for lvl in ("weak", "moderate", "strong"):
-            gv = (g_levels or {}).get(lvl)
-            cell = f"S4_{gen}_g{gv:.2f}" if gv is not None else f"S4_{gen}_g<{lvl}>"
-            add(f"summary.csv:primary|parametric:node_reject:S4-{gen}-{lvl}", "benchmark", "summary.csv",
-                f"metric node_reject, cell {cell}", "f3", f"node-level power of the primary estimator, {gen}, g = {lvl}")
-    for f, tag in (("certification.csv", "original rule (pre-amendment; supplement)"),
-                   ("certification_amended.csv", "amended rule (Amendment 1)")):
-        add(f"{f}:all:n_admissible", "benchmark", f, "count of rows with admissible==True", "int",
-            f"admissible (estimator, inference) pairs, {tag}")
-        add(f"{f}:all:n_pairs", "benchmark", f, "rows", "int", f"evaluated pairs, {tag}")
-        add(f"{f}:all:admissible_list", "benchmark", f, "estimator|inference of admissible rows, sorted", "text",
-            f"admissible pairs, {tag}")
+        "column replication_success (identical in both rows)", "met", "legacy gradient replication rule (D1 context only)")
+    for c in ("C1_replicated", "C2_replicated"):
+        add(f"decision.csv:all:{c}", "empirical", "decision.csv", f"column {c} (identical in both rows)", "yesno",
+            f"{c[:2]} replication in Domhof (plan v1 §5)")
     return K
+
 
 
 # ============================================================================== computation helpers
@@ -307,15 +303,17 @@ def boot_diff(sm, ds, primary, sa):
 
 
 class Sources:
-    def __init__(self, results, qc=None, bench=None, cert_amended="certification_amended.csv"):
+    def __init__(self, results, qc=None, bench=None, cert_amended="certification_amended.csv", secondary=None):
         self.dirs = {"results": Path(results) if results else None, "qc": Path(qc) if qc else None,
-                     "bench": Path(bench) if bench else None}
+                     "bench": Path(bench) if bench else None, "secondary": Path(secondary) if secondary else None}
         self.cert_amended = cert_amended
         self.cache, self.used = {}, {}
 
     def path(self, fname):
         where = {"qc_exclusion.csv": "qc", "qc_metrics.csv": "qc", "summary.csv": "bench", "certification.csv": "bench",
-                 "certification_amended.csv": "bench"}.get(fname, "results")
+                 "certification_amended.csv": "bench", "secondary:negative_control_reps.csv": "secondary"}.get(fname, "results")
+        if fname.startswith("secondary:"):
+            fname = fname.split(":", 1)[1]
         d = self.dirs[where]
         if d is None:
             raise MissingKey(f"no {where} directory supplied for {fname}")
@@ -359,8 +357,17 @@ def compute(key: Key, S: Sources, primary: str, cfg: dict):
             raise MissingKey(f"group_sa.csv: {len(r)} rows for {parts[1]}/{parts[2]}")
         return r[parts[3]].iloc[0]
     if f == "negative_control_reps.csv":
-        d = S.df(f)
         ds, null, est, q = parts[1], parts[2], resolve_est(parts[3], primary), parts[4]
+        # D2/D3 nulls (K = 200) come from the secondary run (configs/empirical_confirmatory_secondary.yaml)
+        d = S.df("secondary:negative_control_reps.csv" if null in ("weightperm_strength", "mismatch") else f)
+        if q in ("dr2_null_median", "dr2_obs_minus_null_median"):
+            r = d[(d.dataset == ds) & (d.null == null)].drop_duplicates("rep").heldout_dr2_subject_mean.astype(float)
+            if len(r) == 0:
+                raise MissingKey(f"negative_control_reps.csv: no held-out rows for {ds}/{null}")
+            if q == "dr2_null_median":
+                return r.median()
+            dec = S.df("decision.csv")
+            return float(dec[dec.dataset == ds].h3_obs_dr2.iloc[0]) - r.median()
         r = d[(d.dataset == ds) & (d.null == null) & (d.estimator == est)]
         if len(r) == 0:
             raise MissingKey(f"negative_control_reps.csv: no rows for {ds}/{null}/{est}")
@@ -375,6 +382,8 @@ def compute(key: Key, S: Sources, primary: str, cfg: dict):
             return lo if q.endswith("lo") else hi
         if q == "reject_spin":
             return float((r.p_spin_vasa < ALPHA).mean())
+        if q == "reject_spin_hungarian":
+            return float((r.p_spin_hungarian < ALPHA).mean())
         if q == "rho_mean":
             return r.rho.mean()
         if q == "rho_sd":
@@ -403,10 +412,28 @@ def compute(key: Key, S: Sources, primary: str, cfg: dict):
     if f == "heldout_dr2.csv":
         d = S.df(f)
         ds, (cen, inter), q = parts[1], parts[2].split("-"), parts[3]
-        r = d[(d.dataset == ds) & (d.center == cen) & (d.interaction_requested == inter)].delta_r2.astype(float)
+        rr = d[(d.dataset == ds) & (d.center == cen) & (d.interaction_requested == inter)]
+        r = rr.delta_r2.astype(float)
         if len(r) == 0:
             raise MissingKey(f"heldout_dr2.csv: no rows for {ds}/{cen}/{inter}")
+        if q in ("r2_geo_mean", "ratio", "dr2_boot_lo", "dr2_boot_hi", "ratio_boot_lo", "ratio_boot_hi"):
+            ck = ("boot_c2", ds, cen, inter)
+            if ck not in S.cache:
+                dr2, r2g = r.to_numpy(), rr.r2_geo.astype(float).to_numpy()
+                g = seed_for(MASTER_SEED, ds, "boot_c2")
+                ix = g.integers(0, len(dr2), size=(N_BOOT_DIFF, len(dr2)))
+                bd, bg = dr2[ix].mean(1), r2g[ix].mean(1)
+                S.cache[ck] = dict(r2_geo_mean=r2g.mean(), ratio=dr2.mean() / r2g.mean(),
+                                   dr2_boot_lo=np.quantile(bd, 0.025), dr2_boot_hi=np.quantile(bd, 0.975),
+                                   ratio_boot_lo=np.quantile(bd / bg, 0.025), ratio_boot_hi=np.quantile(bd / bg, 0.975))
+            return S.cache[ck][q]
         return {"mean": r.mean(), "min": r.min(), "max": r.max(), "n_positive": int((r > 0).sum()), "n": len(r)}[q]
+    if f == "group_sa_sensitivity.csv":
+        d = S.df(f)
+        r = d[(d.dataset == parts[1]) & (d.analysis == "s1_drop_flagged") & (d.estimator == resolve_est(parts[2], primary))]
+        if len(r) != 1:
+            raise MissingKey(f"group_sa_sensitivity.csv: {len(r)} rows for {parts[1]}/{parts[2]}")
+        return r[parts[3]].iloc[0]
     if f == "subject_maps.csv":
         ck = ("boot_diff", parts[1])
         if ck not in S.cache:
@@ -499,11 +526,17 @@ def outcome_lines(dec, gsa, primary):
         out.append(f"\\setoutcome{{sign-{t}}}{{{'positive' if r.rho_SA > 0 else ('negative' if r.rho_SA < 0 else 'zero')}}}")
         same = np.sign(r.rho_SA) == np.sign(r.raw_rho_SA)
         out.append(f"\\setoutcome{{reversal-{t}}}{{{'no' if same else 'yes'}}}")
+        for c in ("C1", "C2"):
+            out.append(f"\\setoutcome{{{c}-{t}}}{{{'supported' if _bool(r[f'{c}_supported']) else 'not-supported'}}}")
+        out.append(f"\\setoutcome{{D1-{t}}}{{{'met' if _bool(r.D1_conjunction_met) else 'not-met'}}}")
     m = dec.set_index("dataset")
     if {"mica-mics", "domhof-ebrains"} <= set(m.index):
         same = np.sign(m.loc["domhof-ebrains", "rho_SA"]) == np.sign(m.loc["mica-mics", "rho_SA"])
         partial = bool(same and not _bool(m.loc["domhof-ebrains", "conjunction_met"]))
         out.append(f"\\setoutcome{{partial-replication}}{{{'yes' if partial else 'no'}}}")
+    for c in ("C1", "C2"):
+        if f"{c}_replicated" in dec:
+            out.append(f"\\setoutcome{{{c}-replicated}}{{{'yes' if _bool(dec[f'{c}_replicated'].iloc[0]) else 'no'}}}")
     if "replication_success" in dec:
         out.append(f"\\setoutcome{{replication}}{{{'met' if _bool(dec.replication_success.iloc[0]) else 'not-met'}}}")
     return out
@@ -528,12 +561,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--results", help="run_empirical.py output dir (decision.csv, group_sa.csv, ...)")
     ap.add_argument("--qc", help="qc_empirical.py output dir (qc_exclusion.csv)")
+    ap.add_argument("--results-secondary", help="secondary run dir (weightperm_strength + mismatch, K = 200; D2/D3)")
     ap.add_argument("--benchmark", help="scfc.benchmark output dir (summary.csv, certification*.csv)")
     ap.add_argument("--benchmark-config", help="benchmark YAML (for g_levels); <benchmark>/config_resolved.json wins")
     ap.add_argument("--cert-amended", default="certification_amended.csv",
                     help="file name of the Amendment-1 certification table inside --benchmark")
     ap.add_argument("--primary", default="auto", help="primary estimator; 'auto' = decision.csv primary_estimator")
-    ap.add_argument("--sections", default="empirical,benchmark")
+    ap.add_argument("--sections", default="empirical")
     ap.add_argument("--out", help="output .tex (must start with EXPLORATORY_ iff results are EXPLORATORY)")
     ap.add_argument("--check-tex", help="main.tex: every \\RESULT key used there must be in the specification")
     ap.add_argument("--keys-csv", help="write the key map (macro -> source file/column -> description)")
@@ -564,13 +598,15 @@ def main(argv=None):
         return 0
 
     sections = [s for s in a.sections.split(",") if s]
-    S = Sources(a.results, a.qc, a.benchmark, a.cert_amended)
+    S = Sources(a.results, a.qc, a.benchmark, a.cert_amended, a.results_secondary)
     label = None
     if "empirical" in sections:
         dec = S.df("decision.csv")
         labels = set(dec.label)
         for fname in ("group_sa.csv", "negative_control_reps.csv", "heldout_dr2.csv"):
             labels |= set(S.df(fname).label)
+        if a.results_secondary:
+            labels |= set(S.df("secondary:negative_control_reps.csv").label)
         if len(labels) != 1:
             print(f"ERROR: mixed labels in results: {labels}", file=sys.stderr)
             return 2

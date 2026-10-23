@@ -28,8 +28,18 @@ def main(argv=None):
     ap.add_argument("--primary", required=True)
     ap.add_argument("--uncalibrated", action="store_true")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--geometry-npz", default=None,
+                    help="override cfg.geometry.path (resolved benchmark configs carry absolute paths of the run machine)")
+    ap.add_argument("--sa-axis-csv", default=None, help="override cfg.geometry.sa_axis_csv")
     a = ap.parse_args(argv)
-    cfg = B.load_config(a.config)
+    if a.config.endswith(".json"):          # fully resolved benchmark-v1 config, loaded as run_benchmark_v1.py does
+        cfg = json.load(open(a.config))    # (YAML would read '1e-05' as a string)
+    else:
+        cfg = B.load_config(a.config)
+    if a.geometry_npz:
+        cfg["geometry"]["path"] = a.geometry_npz
+    if a.sa_axis_csv:
+        cfg["geometry"]["sa_axis_csv"] = a.sa_axis_csv
     cells = {c.id: c for c in B.build_cells(cfg)}
     kw = cfg.get("estimator_kwargs", {})
     raw, pri, cid = [], [], []
@@ -47,10 +57,12 @@ def main(argv=None):
             pri.append(E.REGIONAL[a.primary](sc, fc, geom.D, geom.hemi_pair, ctx=ctx, **kw.get(a.primary, {})).values)
             cid.append(cname)
             print(cname, rep, flush=True)
-    chash = hashlib.sha256(json.dumps(cfg, sort_keys=True, default=str).encode()).hexdigest()
+    gen_params = {k: v for k, v in cfg.get("base_params", {}).items()}   # calibrated generator parameters used
+    chash = hashlib.sha256(json.dumps(gen_params, sort_keys=True, default=str).encode()).hexdigest()
     np.savez_compressed(a.out, raw=np.array(raw), primary=np.array(pri), cell=np.array(cid),
                         sa_axis=geom.sa_axis, primary_name=a.primary, config_sha256=chash,
-                        uncalibrated=bool(a.uncalibrated), reps=a.reps)
+                        uncalibrated=bool(a.uncalibrated), reps=a.reps,
+                        config_path=str(a.config), generator_params_json=json.dumps(gen_params, sort_keys=True))
     print("wrote", a.out)
 
 

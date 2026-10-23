@@ -163,7 +163,10 @@ def make_f1(I: Inputs, surf: Surf, out_dir, synth=None):
         z = np.load(synth, allow_pickle=True)
         for j, (key, lab, c) in enumerate([("raw", "raw SFC", style.EST_COL["raw"]),
                                            ("primary", est_label(str(z["primary_name"])), style.EST_COL["primary"])]):
-            v = np.nanmean(z[key], 0)              # node-wise mean over replicates
+            cells = np.array([str(c) for c in z["cell"]])
+            keep = np.array([c.startswith("S2_") for c in cells]) if any(c.startswith("S2_") for c in cells) \
+                else np.ones(len(cells), bool)      # F1 shows the full-generator null cells (S2) only
+            v = np.nanmean(z[key][keep], 0)        # node-wise mean over replicates
             x = j + (np.random.default_rng(0).random(v.size) - 0.5) * 0.5
             ax.scatter(x, v, s=3, color=c, alpha=0.6, lw=0)
             ax.plot([j - 0.3, j + 0.3], [np.nanmedian(v)] * 2, color="k", lw=1.2)
