@@ -2,8 +2,7 @@
 
 [![tests](https://github.com/cYoren/SC-FC_coupling/actions/workflows/ci.yml/badge.svg)](https://github.com/cYoren/SC-FC_coupling/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-<!-- Zenodo DOI badge: add after the v1.0.0 archive exists, e.g.
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.NNNNNNN.svg)](https://doi.org/10.5281/zenodo.NNNNNNN) -->
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23607365.svg)](https://doi.org/10.5281/zenodo.23607365)
 
 `scfc` is the code for the preprint *Regional structure–function coupling estimators fail calibration against spatial geometry: a ground-truth benchmark and two-dataset test* (Marcelino, 2026; bioRxiv).
 The confirmatory analysis plan was preregistered on OSF before any confirmatory subject was accessed:
@@ -145,7 +144,7 @@ Cite the preprint and this software. Metadata are in [CITATION.cff](CITATION.cff
 repository" button) and `.zenodo.json`.
 
 > Marcelino, G. C. S. B. (2026). *scfc: calibration of regional structure–function coupling estimators against
-> spatial geometry* (v1.0.0) [Software]. Zenodo. (DOI: see the badge above once archived.)
+> spatial geometry* (v1.0.0) [Software]. Zenodo. https://doi.org/10.5281/zenodo.23607365
 
 Please also cite the datasets (Royer et al. 2022; Domhof et al. 2021 and the EBRAINS release), the S-A axis
 (Sydnor et al. 2021), the Schaefer atlas (Schaefer et al. 2018), micapipe (Cruces et al. 2022) and BrainSMASH

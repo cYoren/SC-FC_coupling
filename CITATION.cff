@@ -14,7 +14,7 @@ version: "1.0.0"
 date-released: "2026-10-24"
 license: MIT
 repository-code: "https://github.com/cYoren/SC-FC_coupling"
-# doi: "10.5281/zenodo.NNNNNNN"     # Zenodo concept DOI (all versions), added after the first archive
+doi: "10.5281/zenodo.23607364"
 authors:
   - given-names: "Gustavo Cesar Sola Barreto"
     family-names: "Marcelino"
