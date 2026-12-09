@@ -1,6 +1,5 @@
 # SC-FC coupling calibration against spatial geometry (`scfc`)
 
-[![tests](https://github.com/cYoren/SC-FC_coupling/actions/workflows/ci.yml/badge.svg)](https://github.com/cYoren/SC-FC_coupling/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23607365.svg)](https://doi.org/10.5281/zenodo.23607365)
 

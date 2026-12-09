@@ -103,7 +103,7 @@
 - `locks/conda-linux-64.lock.txt`: explicit, md5-pinned, 83 packages, e.g. numpy 2.4.6, scipy 1.17.1, numba 0.68.0, nilearn 0.14.1, pandas 3.0.6, scikit-learn 1.9.1, statsmodels 0.15.0, pytest 9.1.1.
 - `locks/requirements-pip.txt`: the 11 pip-only packages, incl. brainsmash 0.11.0 and netneurotools 0.3.0. `locks/pip-freeze.txt` is the full freeze.
 - `pyproject.toml` uses `setuptools.build_meta` with pinned minimum versions; a wheel was built successfully.
-- `.github/workflows/ci.yml` builds from the lock and runs pytest.
+- There is no hosted CI. `make test` runs pytest in the locked environment.
 - **Lock reproducibility was verified:** a fresh prefix created from the explicit lock plus the pip requirements passed all 60 tests.
 
 ## 2. Test results
