@@ -1,3 +1,5 @@
+> Status: current for v1.0.0. Last verified: 2026-12-25 (classification only, analysis not rerun). Owner: this file (every external input, version and checksum). Dataset terms and licences are owned by their providers; verify before download.
+
 # Data provenance — every external input to scfc v1.0.0
 
 All sha256 values below were computed from the files in this repository at release preparation (or are quoted from the stored manifests named in each row). Files that are not in the repository are marked *not redistributed*.

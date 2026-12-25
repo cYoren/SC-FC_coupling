@@ -1,3 +1,5 @@
+> Status: historical v0.2 DATA-track report, layout sections still cited. Last verified: 2026-12-25 (classification only, analysis not rerun). Owner: code in `scfc/io/` and `scfc/atlas.py` for current behaviour; `docs/DATA_PROVENANCE.md` for inputs and checksums. Track status, module lists and not-done items are as of v0.2 integration and are superseded; verify layout claims against code before citing.
+
 # scfc v0.2 — data layer (DATA track)
 
 Modules: `scfc/io/__init__.py` (Connectome), `scfc/io/split.py`, `scfc/io/mica.py`, `scfc/io/ebrains.py`,

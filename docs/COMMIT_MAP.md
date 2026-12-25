@@ -1,3 +1,5 @@
+> Status: historical record, complete for the pre-publication rewrite. Last verified: 2026-12-25 (classification only, analysis not rerun). Owner: this file (pre-publication to published hash mapping). New commits are not added here; this maps only the one history rewrite.
+
 # Commit map (pre-publication → published hashes)
 
 Before publication, the history was rewritten with `git filter-repo` to (i) remove `configs/schaefer200_sa_axis.csv`

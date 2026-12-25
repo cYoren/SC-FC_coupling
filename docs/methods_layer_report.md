@@ -1,3 +1,5 @@
+> Status: historical v0.2 METHODS-track report. Last verified: 2026-12-25 (classification only, analysis not rerun). Owner: `results/benchmark_v1/benchmark_v1_report.md` for benchmark v1 outcome; code and tests for current behaviour. Its statement that benchmark v1 had not been run is superseded. Provisional reduced-replicate numbers are not benchmark-v1 evidence, as the report itself states.
+
 # scfc v0.2 — METHODS track report (estimators, nulls, simulate, benchmark)
 
 **Data scope.** Synthetic data only. No real connectome was downloaded or read. The only external inputs are geometry: the Schaefer-2018 200-parcel 7-network atlas volume (nilearn 0.14.1 fetch) and the fsaverage5 surfaces bundled with nilearn. Every number below comes from simulated SC/FC. All rates are Monte-Carlo estimates with the stated replicate counts. Results from reduced replicate counts are **provisional** and are not benchmark-v1 evidence.

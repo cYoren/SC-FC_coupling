@@ -1,3 +1,5 @@
+> Status: historical v0.2 METHODS-track summary. Last verified: 2026-12-25 (classification only, analysis not rerun). Owner: code in `scfc/` and `docs/REPRODUCE.md` for current commands. Module contents and counts are as of v0.2; the benchmark has since run, see `results/benchmark_v1/benchmark_v1_report.md`.
+
 # scfc v0.2 — METHODS track (estimators, nulls, simulate, benchmark)
 
 Synthetic-data methods layer for calibrating regional structure–function coupling (SFC) estimators against

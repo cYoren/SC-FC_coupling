@@ -1,3 +1,5 @@
+> Status: current for v1.0.0. Last verified: 2026-12-25 (classification only, analysis not rerun). Owner: this file (targets, inputs, outputs, measured runtimes). Runtimes and counts are dated measurements from the named reports, not guarantees; update here in the same PR as any target change.
+
 # Reproducing scfc v1.0.0
 
 Every step is a `make` target that calls `./reproduce.sh <target>`. Run from the repository root inside the
