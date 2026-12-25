@@ -1,3 +1,5 @@
+<!-- Status: current, v1.0.0 entry point. Docs index: docs/README.md (owns doc status and precedence). Results are reported in the preprint, not here. -->
+
 # SC-FC coupling calibration against spatial geometry (`scfc`)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -122,7 +124,7 @@ configs (`2dcccc4d…`).
 | `scfc/data/` | node tables, 17→7 mapping, MICA layout tables, split manifest (all sha256-checked on load) |
 | `configs/` | benchmark, smoke, exploration and confirmatory configs; Schaefer-200 geometry |
 | `scripts/` | empirical pipeline, QC, sensitivity, decision rule, data fetchers; `scripts/figures/` |
-| `docs/` | analysis plan, decisions, data/methods reports, provenance, reproduction guide |
+| `docs/` | analysis plan, decisions, data/methods reports, provenance, reproduction guide; start at [docs/README.md](docs/README.md), the docs index |
 | `evidence/` | upstream files that document node order (micapipe v0.1.1, CBIG LUTs, Domhof processing notes) |
 | `tests/` | unit and known-answer tests; small real-data fixtures (see Licence) |
 | `locks/` | conda explicit lock, pip-only requirements, full pip freeze |

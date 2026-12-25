@@ -1,3 +1,5 @@
+> Status: historical, EXPLORATORY exploration-split report. Last verified: 2026-12-25 (classification only, analysis not rerun). Owner: the frozen plan `docs/analysis_plan_v1.md` and `confirmatory_results*/` for confirmatory claims. Pipeline checks on 10 plus 10 exploration subjects, not findings. The firewall incident it raises was decided in `docs/decisions/2026-10-21_firewall_incident_domhof001.md`.
+
 # Empirical pipeline — exploration run report (EXPLORATORY)
 
 **Everything in this document is EXPLORATORY.** It covers the exploration split only: 10 MICA-MICs and 10 Domhof

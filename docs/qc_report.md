@@ -1,3 +1,5 @@
+> Status: historical, EXPLORATORY exploration-split QC report. Last verified: 2026-12-25 (classification only, analysis not rerun). Owner: `scripts/qc_empirical.py` for the qc-rule-v1 rule as coded. Numbers cover the exploration split only and come from the named qc tables.
+
 # QC report — empirical SFC pipeline, exploration split (EXPLORATORY)
 
 Scope: the 10 MICA-MICs and 10 Domhof (HCP) exploration subjects, Schaefer-200, canonical node order.
