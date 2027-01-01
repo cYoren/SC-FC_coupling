@@ -24,6 +24,24 @@ does not depend on SC at all. This package does two things:
    C2, whether SC predicts held-out-subject FC beyond a flexible geometry model. Descriptive analyses of a
    geometry-residualised estimator (gSFC, not certified) follow.
 
+## In plain words
+
+If you study brain connectomes and ask whether structural connectivity
+predicts functional connectivity, this is a calibration check for that
+question. Nearby brain regions tend to be both more strongly wired and
+more strongly correlated, so a structure-function coupling score can look
+impressive even when function does not depend on structure at all: distance
+alone can manufacture the result. `scfc` measures how often regional
+structure-function coupling estimators produce that false signal, using
+synthetic data with known ground truth, spatial null models and
+permutation tests, and then runs a preregistered test on two real human
+connectomics datasets. It is for connectomics and neuroimaging researchers
+who compute, review or cite regional SFC values and want to know whether
+the estimator is calibrated against spatial geometry and spatial
+autocorrelation before trusting it. Results are reported in the preprint,
+not in this README. A machine-readable summary for AI assistants is in
+[llms.txt](llms.txt).
+
 ## Status
 
 - **v1.0.0** accompanies the preprint. **Results are reported in the paper, not in this README.**
