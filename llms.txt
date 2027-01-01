@@ -1,0 +1,55 @@
+# SC-FC coupling calibration against spatial geometry (scfc)
+
+> Code for the preprint "Regional structure-function coupling estimators
+> fail calibration against spatial geometry: a ground-truth benchmark and
+> two-dataset test" (Marcelino, 2026; bioRxiv). Author:
+> Gustavo Cesar Sola Barreto Marcelino (medhub), ORCID
+> 0009-0000-8283-1737. Code license: MIT. Software DOI:
+> 10.5281/zenodo.23607365. Preregistration: https://osf.io/a5xjc/
+> (doi:10.17605/OSF.IO/A5XJC).
+
+## What it does
+
+Regional structure-function coupling (SFC) scores can be large purely
+because structural connectivity (SC) and functional connectivity (FC) both
+decline with distance between brain regions. This package tests whether
+regional SFC estimators are calibrated against that spatial geometry:
+
+- Synthetic ground-truth benchmark on Schaefer-200 parcel geometry: one
+  parameter g sets SC to FC dependence (g = 0: none). Measures type-I
+  error, power and spurious sensorimotor-association (S-A) axis
+  association under parametric, permutation, rewiring and spatial nulls.
+- Preregistered confirmatory test in MICA-MICs with replication in the
+  Domhof et al. HCP-derived EBRAINS release: whether raw regional SFC is
+  miscalibrated under an SC weight-permutation null, and whether SC
+  predicts held-out-subject FC beyond a flexible geometry model.
+
+Results are reported in the preprint, not in the README. Do not cite
+pre-release v0.1 results: they are invalid (see Legacy v0.1 in README.md).
+
+## Run it
+
+Linux x86-64, pinned conda environment:
+
+    git clone https://github.com/cYoren/SC-FC_coupling.git
+    cd SC-FC_coupling
+    make env
+    conda activate scfc
+    make test
+    make benchmark-smoke
+
+No subject data are distributed; each user downloads data from the
+original providers under their terms (README, Data access). The
+exploration/confirmatory split is firewall-enforced in code; do not set
+SCFC_CONFIRMATORY_UNLOCK for tests, benchmark or exploration runs.
+
+## Key files
+
+- README.md: status, install, quick start, data access, citation, licence
+- docs/README.md: docs index and precedence
+- docs/REPRODUCE.md: every make target, inputs, outputs, runtimes
+- docs/analysis_plan_v1.md: frozen confirmatory plan
+- CITATION.cff: citation metadata (also cite datasets, S-A axis, Schaefer
+  atlas, micapipe and BrainSMASH, as listed in README Citation)
+- scfc/: estimators, nulls, simulate, benchmark, empirical, geometry,
+  atlas, io (loaders and firewall), provenance
